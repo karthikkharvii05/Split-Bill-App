@@ -15,4 +15,9 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
     Optional<GroupMember> findByGroupIdAndUserId(Long groupId, Long userId);
 
     List<GroupMember> findByGroupId(Long groupId);
+
+    // ADD THESE TWO METHODS TO FIX COMPILATION ERRORS IN SERVICE:
+    List<GroupMember> findByUserId(Long userId);
+
+    long countByGroupId(Long groupId);
 }

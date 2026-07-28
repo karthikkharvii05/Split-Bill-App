@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Create Account | Smart Bill</title>
+
+    <link rel="stylesheet" th:href="@{/static/css/styles.css}">
+
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+</head>
+
+<body class="register-page">
+
+    <!-- Background Shapes -->
+
+    <div class="auth-bg-shape top-left"></div>
+    <div class="auth-bg-shape bottom-right"></div>
+
+    <div class="auth-wrapper">
+
+        <div class="register-card">
+
+            <!-- Logo -->
+
+            <div class="register-logo">
+                <i class="bi bi-person-plus-fill"></i>
+            </div>
+
+            <h2>Create Account</h2>
+
+            <p class="register-subtitle">
+                Join Smart Bill and manage your shared expenses effortlessly.
+            </p>
+
+            <!-- Registration Form -->
+
+            <form th:action="@{/register}" method="post">
+
+                <!-- Full Name -->
+
+                <div class="form-group">
+
+                    <label>
+                        <i class="bi bi-person"></i>
+                        Full Name
+                    </label>
+
+                    <input
+                            type="text"
+                            name="fullName"
+                            placeholder="Enter your full name"
+                            required>
+
+                </div>
+
+                <!-- Email -->
+
+                <div class="form-group">
+
+                    <label>
+                        <i class="bi bi-envelope"></i>
+                        Email Address
+                    </label>
+
+                    <input
+                            type="email"
+                            name="email"
+                            placeholder="example@email.com"
+                            required>
+
+                </div>
+
+                <!-- Password -->
+
+                <div class="form-group">
+
+                    <label>
+                        <i class="bi bi-lock"></i>
+                        Password
+                    </label>
+
+                    <input
+                            type="password"
+                            name="password"
+                            placeholder="Create a strong password"
+                            required>
+
+                    <small class="password-hint">
+                        Use at least 8 characters with letters and numbers.
+                    </small>
+
+                </div>
+
+                <!-- Register Button -->
+
+                <button
+                        type="submit"
+                        class="btn-primary">
+
+                    <i class="bi bi-person-check-fill"></i>
+
+                    Create Account
+
+                </button>
+
+            </form>
+
+            <div class="auth-divider">
+
+                <span>OR</span>
+
+            </div>
+
+            <p class="register-footer">
+
+                Already have an account?
+
+                <a th:href="@{/login}">
+                    Sign In
+                </a>
+
+            </p>
+
+        </div>
+
+    </div>
+
+</body>
+
+</html>

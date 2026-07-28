@@ -59,8 +59,9 @@ public class GroupService {
 
     @Transactional(readOnly = true)
     public List<GroupSummaryDTO> getUserGroups(Long userId) {
-        return groupRepository.findAllByUserId(userId).stream()
-                .map(this::mapToDTO)
+        List<GroupMember> memberships = groupMemberRepository.findByUserId(userId);
+        return memberships.stream()
+                .map(membership -> mapToDTO(membership.getGroup()))
                 .collect(Collectors.toList());
     }
 
@@ -72,13 +73,15 @@ public class GroupService {
     }
 
     private GroupSummaryDTO mapToDTO(Group group) {
+        long memberCount = groupMemberRepository.countByGroupId(group.getId());
+
         return new GroupSummaryDTO(
                 group.getId(),
                 group.getName(),
                 group.getDescription(),
                 group.getStatus(),
-                group.getCreatedBy().getEmail(),
-                group.getMembers().size(),
+                group.getCreatedBy() != null ? group.getCreatedBy().getEmail() : "",
+                (int) memberCount,
                 group.getCreatedAt()
         );
     }

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title th:text="${group.name} + ' | Smart Bill'">
+Group Details
+</title>
+
+<link rel="stylesheet"
+th:href="@{/static/css/styles.css}">
+
+<link rel="stylesheet"
+href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+<script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+
+<script defer
+th:src="@{/js/graph-visualizer.js}">
+</script>
+
+</head>
+
+<body>
+
+<div class="container wide fade-up">
+
+<!-- Header -->
+
+<div class="group-header">
+
+<a th:href="@{/groups}"
+class="back-link">
+
+<i class="bi bi-arrow-left"></i>
+
+Back to Dashboard
+
+</a>
+
+<div class="group-title">
+
+<h1 th:text="${group.name}">
+Group Name
+</h1>
+
+<p th:text="${group.description}">
+Description
+</p>
+
+</div>
+
+<span class="status-badge"
+th:text="${group.status}">
+ACTIVE
+</span>
+
+</div>
+
+<hr>
+
+<div class="grid grid-2">
+
+<!-- LEFT -->
+
+<div class="left-panel">
+
+<div class="card">
+
+<h3>
+
+<i class="bi bi-person-plus-fill"></i>
+
+Add Member
+
+</h3>
+
+<form
+th:action="@{/groups/{id}/add-member(id=${group.id})}"
+method="post">
+
+<div class="form-group">
+
+<label>Email Address</label>
+
+<input
+type="email"
+name="email"
+placeholder="friend@email.com"
+required>
+
+</div>
+
+<button
+type="submit"
+class="btn-primary">
+
+<i class="bi bi-person-plus"></i>
+
+Add Member
+
+</button>
+
+</form>
+
+</div>
+
+<div class="card">
+
+<h3>
+
+<i class="bi bi-wallet2"></i>
+
+Record Expense
+
+</h3>
+
+<form
+th:action="@{/expenses/create}"
+method="post">
+
+<input
+type="hidden"
+name="groupId"
+th:value="${group.id}">
+
+<div class="form-group">
+
+<label>Description</label>
+
+<input
+type="text"
+name="description"
+placeholder="Dinner, Fuel..."
+required>
+
+</div>
+
+<div class="form-group">
+
+<label>Total Amount</label>
+
+<input
+type="number"
+step="0.01"
+name="totalAmount"
+placeholder="0.00"
+required>
+
+</div>
+
+<button
+type="submit"
+class="btn-success">
+
+<i class="bi bi-plus-circle"></i>
+
+Record Expense
+
+</button>
+
+</form>
+
+</div>
+
+</div>
+
+<!-- RIGHT -->
+
+<div class="right-panel">
+
+<div class="card graph-card">
+
+<h3>
+
+<i class="bi bi-diagram-3-fill"></i>
+
+Settlement Graph
+
+</h3>
+
+<div
+id="debt-network-container">
+
+</div>
+
+</div>
+
+<div class="card vote-card">
+
+<h3>
+
+<i class="bi bi-check2-circle"></i>
+
+Close Group
+
+</h3>
+
+<p>
+
+Once everyone settles their balance,
+start a closure vote.
+
+</p>
+
+<form
+th:action="@{/groups/{groupId}/vote/initiate(groupId=${group.id})}"
+method="post">
+
+<button
+class="btn-warning"
+type="submit">
+
+<i class="bi bi-check-circle-fill"></i>
+
+Initiate Vote
+
+</button>
+
+</form>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</body>
+
+</html>
