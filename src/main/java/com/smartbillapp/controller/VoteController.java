@@ -2,12 +2,14 @@ package com.smartbillapp.controller;
 
 import com.smartbillapp.security.CustomUserDetails;
 import com.smartbillapp.service.TripClosureService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
-@Controller
-@RequestMapping("/groups/{groupId}/vote")
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/groups/{groupId}/vote")
 public class VoteController {
 
     private final TripClosureService tripClosureService;
@@ -17,17 +19,27 @@ public class VoteController {
     }
 
     @PostMapping("/initiate")
-    public String initiateClosure(@PathVariable Long groupId,
-                                  @AuthenticationPrincipal CustomUserDetails userDetails) {
-        tripClosureService.initiateClosure(groupId, userDetails.getId());
-        return "redirect:/groups/" + groupId;
+    public ResponseEntity<?> initiateClosure(
+            @PathVariable Long groupId,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        try {
+            tripClosureService.initiateClosure(groupId, userDetails.getId());
+            return ResponseEntity.ok(Map.of("message", "Closure vote initiated"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
     @PostMapping
-    public String castVote(@PathVariable Long groupId,
-                           @RequestParam boolean approve,
-                           @AuthenticationPrincipal CustomUserDetails userDetails) {
-        tripClosureService.castVote(groupId, userDetails.getId(), approve);
-        return "redirect:/groups/" + groupId;
+    public ResponseEntity<?> castVote(
+            @PathVariable Long groupId,
+            @RequestParam boolean approve,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        try {
+            tripClosureService.castVote(groupId, userDetails.getId(), approve);
+            return ResponseEntity.ok(Map.of("message", "Vote cast successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 }

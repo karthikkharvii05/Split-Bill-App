@@ -1,47 +1,137 @@
 package com.smartbillapp.controller;
 
+import com.smartbillapp.dto.ExpenseSummaryDTO;
+import com.smartbillapp.dto.MemberDTO;
 import com.smartbillapp.dto.GroupSummaryDTO;
+import com.smartbillapp.dto.SettlementDTO;
 import com.smartbillapp.security.CustomUserDetails;
+import com.smartbillapp.service.DebtSimplifierService;
+import com.smartbillapp.service.ExpenseService;
 import com.smartbillapp.service.GroupService;
+import com.smartbillapp.service.TripClosureService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
-@Controller
-@RequestMapping("/groups")
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/groups")
 public class GroupController {
 
     private final GroupService groupService;
+    private final ExpenseService expenseService;
+    private final DebtSimplifierService debtSimplifierService;
+    private final TripClosureService tripClosureService;
 
-    public GroupController(GroupService groupService) {
+    public GroupController(GroupService groupService,
+                           ExpenseService expenseService,
+                           DebtSimplifierService debtSimplifierService,
+                           TripClosureService tripClosureService) {
         this.groupService = groupService;
+        this.expenseService = expenseService;
+        this.debtSimplifierService = debtSimplifierService;
+        this.tripClosureService = tripClosureService;
     }
 
+    /** List all groups the logged-in user belongs to */
     @GetMapping
-    public String listUserGroups(@AuthenticationPrincipal CustomUserDetails userDetails, Model model) {
-        model.addAttribute("groups", groupService.getUserGroups(userDetails.getId()));
-        return "index";
+    public ResponseEntity<List<GroupSummaryDTO>> getUserGroups(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(groupService.getUserGroups(userDetails.getId()));
     }
 
-    @PostMapping("/create")
-    public String createGroup(@RequestParam String name,
-                              @RequestParam(required = false) String description,
-                              @AuthenticationPrincipal CustomUserDetails userDetails) {
-        groupService.createGroup(name, description, userDetails.getId());
-        return "redirect:/groups";
+    /** Create a new group */
+    @PostMapping
+    public ResponseEntity<?> createGroup(
+            @RequestBody Map<String, String> body,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        try {
+            String name = body.get("name");
+            String description = body.getOrDefault("description", "");
+            if (name == null || name.isBlank()) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Group name is required"));
+            }
+            GroupSummaryDTO created = groupService.createGroup(name, description, userDetails.getId());
+            return ResponseEntity.ok(created);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
+    /** Get details of a specific group */
     @GetMapping("/{id}")
-    public String viewGroupDetails(@PathVariable Long id, Model model) {
-        GroupSummaryDTO group = groupService.getGroupDetails(id);
-        model.addAttribute("group", group);
-        return "group-details";
+    public ResponseEntity<?> getGroupDetails(@PathVariable Long id) {
+        try {
+            return ResponseEntity.ok(groupService.getGroupDetails(id));
+        } catch (Exception e) {
+            return ResponseEntity.notFound().build();
+        }
     }
 
-    @PostMapping("/{id}/add-member")
-    public String addMember(@PathVariable Long id, @RequestParam String email) {
-        groupService.addMemberToGroup(id, email);
-        return "redirect:/groups/" + id;
+    /** List members of a group */
+    @GetMapping("/{id}/members")
+    public ResponseEntity<List<MemberDTO>> getGroupMembers(@PathVariable Long id) {
+        return ResponseEntity.ok(groupService.getGroupMembers(id));
+    }
+
+    /** Add a member to a group by email */
+    @PostMapping("/{id}/members")
+    public ResponseEntity<?> addMember(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> body) {
+        try {
+            String email = body.get("email");
+            if (email == null || email.isBlank()) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Email is required"));
+            }
+            groupService.addMemberToGroup(id, email);
+            return ResponseEntity.ok(Map.of("message", "Member added successfully"));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+        } catch (Exception ex) {
+            return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+        }
+    }
+
+    /** Get all expenses for a group (includes paidByName) */
+    @GetMapping("/{id}/expenses")
+    public ResponseEntity<List<ExpenseSummaryDTO>> getGroupExpenses(@PathVariable Long id) {
+        return ResponseEntity.ok(expenseService.getGroupExpensesSummary(id));
+    }
+
+    /** Get simplified settlement graph data for a group */
+    @GetMapping("/{id}/settlements")
+    public ResponseEntity<List<SettlementDTO>> getSettlements(@PathVariable Long id) {
+        return ResponseEntity.ok(debtSimplifierService.simplifyDebts(id));
+    }
+
+    /** Initiate a closure vote */
+    @PostMapping("/{id}/vote/initiate")
+    public ResponseEntity<?> initiateVote(
+            @PathVariable Long id,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        try {
+            tripClosureService.initiateClosure(id, userDetails.getId());
+            return ResponseEntity.ok(Map.of("message", "Vote initiated successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    /** Cast a vote for group closure */
+    @PostMapping("/{id}/vote")
+    public ResponseEntity<?> castVote(
+            @PathVariable Long id,
+            @RequestBody Map<String, Boolean> body,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        try {
+            boolean approve = Boolean.TRUE.equals(body.get("approve"));
+            tripClosureService.castVote(id, userDetails.getId(), approve);
+            return ResponseEntity.ok(Map.of("message", "Vote cast successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 }

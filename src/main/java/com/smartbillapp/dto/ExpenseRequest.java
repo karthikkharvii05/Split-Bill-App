@@ -32,21 +32,45 @@ public class ExpenseRequest {
     public ExpenseRequest() {
     }
 
-    public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
+    public String getDescription() { 
+    	return description; 
+    }
+    public void setDescription(String description) { 
+    	this.description = description;
+    }
 
-    public BigDecimal getTotalAmount() { return totalAmount; }
-    public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }
+    public BigDecimal getTotalAmount() { 
+    	return totalAmount;
+    }
+    public void setTotalAmount(BigDecimal totalAmount) { 
+    	this.totalAmount = totalAmount; 
+    }
 
-    public Long getGroupId() { return groupId; }
-    public void setGroupId(Long groupId) { this.groupId = groupId; }
+    public Long getGroupId() { 
+    	return groupId; 
+    }
+    public void setGroupId(Long groupId) { 
+    	this.groupId = groupId; 
+    }
 
-    public Long getPaidByUserId() { return paidByUserId; }
-    public void setPaidByUserId(Long paidByUserId) { this.paidByUserId = paidByUserId; }
+    public Long getPaidByUserId() { 
+    	return paidByUserId; 
+    }
+    public void setPaidByUserId(Long paidByUserId) { 
+    	this.paidByUserId = paidByUserId; 
+    }
 
-    public SplitType getSplitType() { return splitType; }
-    public void setSplitType(SplitType splitType) { this.splitType = splitType; }
+    public SplitType getSplitType() { 
+    	return splitType; 
+    }
+    public void setSplitType(SplitType splitType) { 
+    	this.splitType = splitType; 
+    }
 
-    public Map<Long, BigDecimal> getSplitValues() { return splitValues; }
-    public void setSplitValues(Map<Long, BigDecimal> splitValues) { this.splitValues = splitValues; }
+    public Map<Long, BigDecimal> getSplitValues() { 
+    	return splitValues; 
+    }
+    public void setSplitValues(Map<Long, BigDecimal> splitValues) { 
+    	this.splitValues = splitValues; 
+    }
 }

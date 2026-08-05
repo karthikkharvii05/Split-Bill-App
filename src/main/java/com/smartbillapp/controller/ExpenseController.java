@@ -4,14 +4,14 @@ import com.smartbillapp.dto.ExpenseRequest;
 import com.smartbillapp.security.CustomUserDetails;
 import com.smartbillapp.service.ExpenseService;
 import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.*;
 
-@Controller
-@RequestMapping("/expenses")
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/expenses")
 public class ExpenseController {
 
     private final ExpenseService expenseService;
@@ -20,11 +20,26 @@ public class ExpenseController {
         this.expenseService = expenseService;
     }
 
-    @PostMapping("/create")
-    public String addExpense(@Valid @ModelAttribute ExpenseRequest request,
-                             @AuthenticationPrincipal CustomUserDetails userDetails) {
-        request.setPaidByUserId(userDetails.getId());
-        expenseService.createExpense(request);
-        return "redirect:/groups/" + request.getGroupId();
+    /**
+     * Record a new expense.
+     * The paidByUserId can be specified in the request body (for "Paid By" dropdown).
+     * Falls back to the currently logged-in user if not provided.
+     */
+    @PostMapping
+    public ResponseEntity<?> createExpense(
+            @Valid @RequestBody ExpenseRequest request,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        try {
+            // If frontend didn't send a paidByUserId, default to current user
+            if (request.getPaidByUserId() == null) {
+                request.setPaidByUserId(userDetails.getId());
+            }
+            expenseService.createExpense(request);
+            return ResponseEntity.ok(Map.of("message", "Expense recorded successfully"));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+        } catch (Exception ex) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "Failed to record expense: " + ex.getMessage()));
+        }
     }
 }

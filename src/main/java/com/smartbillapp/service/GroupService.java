@@ -1,6 +1,7 @@
 package com.smartbillapp.service;
 
 import com.smartbillapp.dto.GroupSummaryDTO;
+import com.smartbillapp.dto.MemberDTO;
 import com.smartbillapp.exception.ResourceNotFoundException;
 import com.smartbillapp.model.Group;
 import com.smartbillapp.model.GroupMember;
@@ -70,6 +71,23 @@ public class GroupService {
         Group group = groupRepository.findById(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException("Group not found with id: " + groupId));
         return mapToDTO(group);
+    }
+
+    /**
+     * Returns all members of a group as MemberDTO list.
+     * Used by the frontend to populate the "Paid By" dropdown and the member list.
+     */
+    @Transactional(readOnly = true)
+    public List<MemberDTO> getGroupMembers(Long groupId) {
+        List<GroupMember> members = groupMemberRepository.findByGroupId(groupId);
+        return members.stream()
+                .map(m -> new MemberDTO(
+                        m.getUser().getId(),
+                        m.getUser().getFullName(),
+                        m.getUser().getEmail(),
+                        m.isAdmin()
+                ))
+                .collect(Collectors.toList());
     }
 
     private GroupSummaryDTO mapToDTO(Group group) {

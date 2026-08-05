@@ -1,6 +1,7 @@
 package com.smartbillapp.service;
 
 import com.smartbillapp.dto.ExpenseRequest;
+import com.smartbillapp.dto.ExpenseSummaryDTO;
 import com.smartbillapp.exception.ResourceNotFoundException;
 import com.smartbillapp.model.*;
 import com.smartbillapp.repository.ExpenseRepository;
@@ -67,5 +68,24 @@ public class ExpenseService {
     @Transactional(readOnly = true)
     public List<Expense> getGroupExpenses(Long groupId) {
         return expenseRepository.findByGroupIdOrderByCreatedAtDesc(groupId);
+    }
+
+    /**
+     * Returns a summary list of expenses with paidByName for the frontend expense table.
+     * This fixes the "who paid" display issue.
+     */
+    @Transactional(readOnly = true)
+    public List<ExpenseSummaryDTO> getGroupExpensesSummary(Long groupId) {
+        List<Expense> expenses = expenseRepository.findByGroupIdOrderByCreatedAtDesc(groupId);
+        return expenses.stream()
+                .map(e -> new ExpenseSummaryDTO(
+                        e.getId(),
+                        e.getDescription(),
+                        e.getTotalAmount(),
+                        e.getPaidBy().getFullName(),
+                        e.getPaidBy().getEmail(),
+                        e.getCreatedAt()
+                ))
+                .collect(java.util.stream.Collectors.toList());
     }
 }

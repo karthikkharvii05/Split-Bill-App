@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In | Smart Bill</title>
+    <meta name="description" content="Sign in to Smart Bill — manage and split shared expenses with your group.">
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 2rem 1rem; }
+    </style>
+</head>
+<body>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<div class="auth-card fade-up">
+
+    <!-- Logo -->
+    <div class="auth-logo">
+        <i class="bi bi-wallet2"></i>
+    </div>
+
+    <h2 class="gradient-text">Welcome Back</h2>
+    <p class="auth-subtitle">Sign in to continue to Smart Bill</p>
+
+    <!-- Dynamic alerts -->
+    <div id="alert-box"></div>
+
+    <!-- Login Form — POSTs directly to Spring Security -->
+    <form id="login-form" action="/login" method="POST">
+
+        <div class="form-group">
+            <label><i class="bi bi-envelope"></i> Email Address</label>
+            <input id="login-email" type="email" name="username"
+                   placeholder="Enter your email" required autofocus
+                   autocomplete="email">
+        </div>
+
+        <div class="form-group">
+            <label><i class="bi bi-lock"></i> Password</label>
+            <input id="login-password" type="password" name="password"
+                   placeholder="Enter your password" required
+                   autocomplete="current-password">
+        </div>
+
+        <button type="submit" class="btn-primary btn-full" id="login-btn">
+            <i class="bi bi-box-arrow-in-right"></i>
+            Sign In
+        </button>
+
+    </form>
+
+    <div class="auth-divider"><span>OR</span></div>
+
+    <p class="auth-footer">
+        Don't have an account?
+        <a href="/register.html">Create Account</a>
+    </p>
+
+</div>
+
+<script>
+    // Show URL param messages
+    const params = new URLSearchParams(window.location.search);
+    const alertBox = document.getElementById('alert-box');
+
+    if (params.has('error')) {
+        alertBox.innerHTML = `<div class="alert alert-danger"><i class="bi bi-exclamation-circle-fill"></i> Invalid email or password. Please try again.</div>`;
+    }
+    if (params.has('logout')) {
+        alertBox.innerHTML = `<div class="alert alert-success"><i class="bi bi-check-circle-fill"></i> You have been logged out successfully.</div>`;
+    }
+    if (params.has('registered')) {
+        alertBox.innerHTML = `<div class="alert alert-success"><i class="bi bi-check-circle-fill"></i> Account created! Please sign in.</div>`;
+    }
+
+    // If already logged in, redirect
+    fetch('/api/auth/me').then(r => {
+        if (r.ok) window.location.href = '/index.html';
+    }).catch(() => {});
+</script>
+
+</body>
+</html>

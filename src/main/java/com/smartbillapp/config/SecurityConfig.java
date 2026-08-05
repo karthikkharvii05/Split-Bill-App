@@ -1,6 +1,7 @@
 package com.smartbillapp.config;
 
 import com.smartbillapp.security.CustomUserDetailsService;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -34,22 +35,47 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
+            // CSRF disabled — static SPA uses fetch() with session cookie auth.
+            // Enable CSRF (with CookieCsrfTokenRepository) for production.
+            .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/register", "/login", "/css/**", "/js/**", "/images/**").permitAll()
+                // Allow static pages and assets
+                .requestMatchers(
+                    "/login.html", "/register.html",
+                    "/css/**", "/js/**", "/images/**",
+                    "/favicon.ico"
+                ).permitAll()
+                // Allow public API registration
+                .requestMatchers("/api/auth/register").permitAll()
+                // Everything else requires login
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form
-                .loginPage("/login")
-                .defaultSuccessUrl("/groups", true)
-                .failureUrl("/login?error=true")
+                .loginPage("/login.html")
+                .loginProcessingUrl("/login")
+                .defaultSuccessUrl("/index.html", true)
+                .failureUrl("/login.html?error=true")
                 .permitAll()
             )
             .logout(logout -> logout
                 .logoutUrl("/logout")
-                .logoutSuccessUrl("/login?logout=true")
+                .logoutSuccessUrl("/login.html?logout=true")
                 .invalidateHttpSession(true)
                 .deleteCookies("SMARTBILL_JSESSIONID")
                 .permitAll()
+            )
+            // Return 401 JSON for unauthenticated API requests instead of redirect
+            .exceptionHandling(ex -> ex
+                .authenticationEntryPoint((request, response, authException) -> {
+                    String uri = request.getRequestURI();
+                    if (uri.startsWith("/api/")) {
+                        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                        response.setContentType("application/json");
+                        response.getWriter().write("{\"error\":\"Unauthorized\",\"redirect\":\"/login.html\"}");
+                    } else {
+                        response.sendRedirect("/login.html");
+                    }
+                })
             );
 
         return http.build();

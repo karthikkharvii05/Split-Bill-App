@@ -1,16 +1,17 @@
 package com.smartbillapp.controller;
 
 import com.smartbillapp.dto.RegisterRequest;
+import com.smartbillapp.security.CustomUserDetails;
 import com.smartbillapp.service.UserService;
 import jakarta.validation.Valid;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
 
-@Controller
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/auth")
 public class AuthController {
 
     private final UserService userService;
@@ -19,33 +20,34 @@ public class AuthController {
         this.userService = userService;
     }
 
-    @GetMapping("/login")
-    public String loginPage() {
-        return "login";
-    }
-
-    @GetMapping("/register")
-    public String registerPage(Model model) {
-        model.addAttribute("registerRequest", new RegisterRequest());
-        return "register";
-    }
-
-    @PostMapping("/register")
-    public String handleRegistration(
-            @Valid @ModelAttribute("registerRequest") RegisterRequest request,
-            BindingResult bindingResult,
-            Model model) {
-
-        if (bindingResult.hasErrors()) {
-            return "register";
+    /**
+     * Returns the currently authenticated user's info.
+     * Frontend calls this on every protected page to verify session and get user data.
+     */
+    @GetMapping("/me")
+    public ResponseEntity<?> getCurrentUser(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        if (userDetails == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Not authenticated"));
         }
+        return ResponseEntity.ok(Map.of(
+            "id",    userDetails.getId(),
+            "name",  userDetails.getUser().getFullName(),
+            "email", userDetails.getUsername()
+        ));
+    }
 
+    /**
+     * Register a new user. Publicly accessible.
+     */
+    @PostMapping("/register")
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
         try {
             userService.registerUser(request);
-            return "redirect:/login?registered=true";
+            return ResponseEntity.ok(Map.of("message", "Registration successful! Please sign in."));
         } catch (IllegalArgumentException ex) {
-            model.addAttribute("errorMessage", ex.getMessage());
-            return "register";
+            return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+        } catch (Exception ex) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "Registration failed. Please try again."));
         }
     }
 }
