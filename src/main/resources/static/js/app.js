@@ -14,12 +14,12 @@ async function checkAuth() {
     try {
         const res = await fetch('/api/auth/me', { credentials: 'include' });
         if (res.status === 401 || !res.ok) {
-            window.location.href = '/login.html';
+            window.location.href = '/login';
             return null;
         }
         return await res.json();
     } catch (err) {
-        window.location.href = '/login.html';
+        window.location.href = '/login';
         return null;
     }
 }
@@ -82,7 +82,7 @@ function clearAlert(containerId) {
 
 /**
  * Reads a query param from the current URL.
- * e.g. getQueryParam('id') from /group-details.html?id=5 returns '5'
+ * e.g. getQueryParam('id') from /group-details?id=5 returns '5'
  */
 function getQueryParam(name) {
     return new URLSearchParams(window.location.search).get(name);
@@ -120,5 +120,5 @@ async function performLogout() {
     try {
         await fetch('/logout', { method: 'POST', credentials: 'include' });
     } catch (_) {}
-    window.location.href = '/login.html?logout=true';
+    window.location.href = '/login?logout=true';
 }

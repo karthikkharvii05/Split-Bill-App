@@ -84,7 +84,7 @@ function createGroupCard(group, idx) {
                 </span>
                 ${statusBadge}
             </div>
-            <a class="group-link" href="/group-details.html?id=${group.id}">
+            <a class="group-link" href="/groups/${group.id}">
                 Open <i class="bi bi-arrow-right"></i>
             </a>
         </div>
@@ -92,7 +92,7 @@ function createGroupCard(group, idx) {
 
     card.addEventListener('click', (e) => {
         if (e.target.closest('a')) return; // Let links work
-        window.location.href = `/group-details.html?id=${group.id}`;
+        window.location.href = `/groups/${group.id}`;
     });
 
     return card;

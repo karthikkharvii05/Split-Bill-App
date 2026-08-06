@@ -1,136 +1,124 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Create Account | Smart Bill</title>
-
-    <link rel="stylesheet" th:href="@{/static/css/styles.css}">
-
-    <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-
+    <meta name="description" content="Create a Smart Bill account to start splitting expenses with friends.">
+    <link rel="stylesheet" th:href="@{/css/styles.css}" href="/css/styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 2rem 1rem; }
+    </style>
 </head>
+<body>
 
-<body class="register-page">
+<div class="toast-container" id="toast-container"></div>
 
-    <!-- Background Shapes -->
+<div class="auth-card fade-up">
 
-    <div class="auth-bg-shape top-left"></div>
-    <div class="auth-bg-shape bottom-right"></div>
-
-    <div class="auth-wrapper">
-
-        <div class="register-card">
-
-            <!-- Logo -->
-
-            <div class="register-logo">
-                <i class="bi bi-person-plus-fill"></i>
-            </div>
-
-            <h2>Create Account</h2>
-
-            <p class="register-subtitle">
-                Join Smart Bill and manage your shared expenses effortlessly.
-            </p>
-
-            <!-- Registration Form -->
-
-            <form th:action="@{/register}" method="post">
-
-                <!-- Full Name -->
-
-                <div class="form-group">
-
-                    <label>
-                        <i class="bi bi-person"></i>
-                        Full Name
-                    </label>
-
-                    <input
-                            type="text"
-                            name="fullName"
-                            placeholder="Enter your full name"
-                            required>
-
-                </div>
-
-                <!-- Email -->
-
-                <div class="form-group">
-
-                    <label>
-                        <i class="bi bi-envelope"></i>
-                        Email Address
-                    </label>
-
-                    <input
-                            type="email"
-                            name="email"
-                            placeholder="example@email.com"
-                            required>
-
-                </div>
-
-                <!-- Password -->
-
-                <div class="form-group">
-
-                    <label>
-                        <i class="bi bi-lock"></i>
-                        Password
-                    </label>
-
-                    <input
-                            type="password"
-                            name="password"
-                            placeholder="Create a strong password"
-                            required>
-
-                    <small class="password-hint">
-                        Use at least 8 characters with letters and numbers.
-                    </small>
-
-                </div>
-
-                <!-- Register Button -->
-
-                <button
-                        type="submit"
-                        class="btn-primary">
-
-                    <i class="bi bi-person-check-fill"></i>
-
-                    Create Account
-
-                </button>
-
-            </form>
-
-            <div class="auth-divider">
-
-                <span>OR</span>
-
-            </div>
-
-            <p class="register-footer">
-
-                Already have an account?
-
-                <a th:href="@{/login}">
-                    Sign In
-                </a>
-
-            </p>
-
-        </div>
-
+    <!-- Logo -->
+    <div class="auth-logo" style="background: linear-gradient(135deg, #10b981, #38bdf8);">
+        <i class="bi bi-person-plus-fill"></i>
     </div>
 
-</body>
+    <h2 class="gradient-text">Create Account</h2>
+    <p class="auth-subtitle">Join Smart Bill and split expenses effortlessly.</p>
 
+    <div id="alert-box"></div>
+
+    <form id="register-form" novalidate th:action="@{/api/auth/register}" action="/api/auth/register" method="POST">
+
+        <div class="form-group">
+            <label><i class="bi bi-person"></i> Full Name</label>
+            <input id="reg-name" type="text" name="fullName"
+                   placeholder="Your full name" required
+                   autocomplete="name">
+        </div>
+
+        <div class="form-group">
+            <label><i class="bi bi-envelope"></i> Email Address</label>
+            <input id="reg-email" type="email" name="email"
+                   placeholder="example@email.com" required
+                   autocomplete="email">
+        </div>
+
+        <div class="form-group">
+            <label><i class="bi bi-lock"></i> Password</label>
+            <input id="reg-password" type="password" name="password"
+                   placeholder="Create a strong password" required
+                   autocomplete="new-password">
+            <small class="password-hint">Use at least 8 characters with letters and numbers.</small>
+        </div>
+
+        <button type="submit" class="btn-success btn-full" id="register-btn">
+            <i class="bi bi-person-check-fill"></i>
+            Create Account
+        </button>
+
+    </form>
+
+    <div class="auth-divider"><span>OR</span></div>
+
+    <p class="auth-footer">
+        Already have an account?
+        <a th:href="@{/login}" href="/login">Sign In</a>
+    </p>
+
+</div>
+
+<script>
+    const form = document.getElementById('register-form');
+    const btn  = document.getElementById('register-btn');
+    const alertBox = document.getElementById('alert-box');
+
+    function showAlert(type, message) {
+        alertBox.innerHTML = `<div class="alert alert-${type}"><i class="bi bi-${type === 'success' ? 'check-circle-fill' : 'exclamation-circle-fill'}"></i> ${message}</div>`;
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        alertBox.innerHTML = '';
+
+        const name     = document.getElementById('reg-name').value.trim();
+        const email    = document.getElementById('reg-email').value.trim();
+        const password = document.getElementById('reg-password').value;
+
+        if (!name || !email || !password) {
+            showAlert('danger', 'All fields are required.');
+            return;
+        }
+        if (password.length < 8) {
+            showAlert('danger', 'Password must be at least 8 characters.');
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="loader"></span> Creating...';
+
+        try {
+            const res = await fetch('/api/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fullName: name, email, password })
+            });
+
+            const data = await res.json();
+
+            if (res.ok) {
+                showAlert('success', data.message || 'Account created!');
+                setTimeout(() => window.location.href = '/login?registered=true', 1200);
+            } else {
+                showAlert('danger', data.error || 'Registration failed.');
+            }
+        } catch (err) {
+            showAlert('danger', 'Network error. Please try again.');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-person-check-fill"></i> Create Account';
+        }
+    });
+</script>
+
+</body>
 </html>

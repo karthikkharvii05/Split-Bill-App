@@ -1,22 +1,32 @@
 /**
- * group-details.js — All logic for the group-details.html page.
+ * group-details.js — All logic for the group details page.
  * Handles: members list, add member, expense list, record expense (with Paid By),
- * and the settlement debt graph.
+ * trip closure voting visibility & casting votes, and the settlement debt graph.
  */
 
 let currentUser  = null;
 let groupId      = null;
 let groupMembers = []; // cache for "Paid By" dropdown
+let currentGroup = null;
 
 // ===================== INIT =====================
 document.addEventListener('DOMContentLoaded', async () => {
     currentUser = await checkAuth();
     if (!currentUser) return;
 
+    // Extract group ID from URL path (e.g. /groups/5) or query param (?id=5)
     groupId = getQueryParam('id');
+    if (!groupId || isNaN(groupId)) {
+        const pathParts = window.location.pathname.split('/');
+        const lastPart  = pathParts[pathParts.length - 1];
+        if (!isNaN(lastPart) && lastPart !== '') {
+            groupId = lastPart;
+        }
+    }
+
     if (!groupId) {
         showToast('No group ID specified.', 'error');
-        setTimeout(() => window.location.href = '/index.html', 2000);
+        setTimeout(() => window.location.href = '/', 2000);
         return;
     }
 
@@ -25,16 +35,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     await loadMembers();
     loadExpenses();
     loadSettlements();
+    loadVotes();
 
-    // Setup forms
+    // Setup forms & buttons
     setupAddMemberForm();
     setupExpenseForm();
+    setupVoteActions();
 
     // Refresh graph button
     document.getElementById('refresh-graph-btn').addEventListener('click', loadSettlements);
-
-    // Close group button
-    document.getElementById('close-group-btn').addEventListener('click', initiateVote);
 });
 
 // ===================== GROUP DETAILS =====================
@@ -42,15 +51,15 @@ async function loadGroupDetails() {
     try {
         const res = await apiFetch(`/api/groups/${groupId}`);
         if (!res.ok) throw new Error();
-        const g = await res.json();
+        currentGroup = await res.json();
 
-        document.title = `${g.name} | Smart Bill`;
-        document.getElementById('group-name').textContent = g.name;
-        document.getElementById('group-desc').textContent = g.description || '';
+        document.title = `${currentGroup.name} | Smart Bill`;
+        document.getElementById('group-name').textContent = currentGroup.name;
+        document.getElementById('group-desc').textContent = currentGroup.description || '';
 
         const statusEl = document.getElementById('group-status');
-        statusEl.textContent = g.status;
-        statusEl.className = `status-badge ${g.status}`;
+        statusEl.textContent = currentGroup.status;
+        statusEl.className = `status-badge ${currentGroup.status}`;
 
     } catch (err) {
         showToast('Failed to load group details.', 'error');
@@ -134,8 +143,9 @@ function setupAddMemberForm() {
             if (res.ok) {
                 showAlert('add-member-alert', 'success', `✓ ${data.message}`);
                 document.getElementById('member-email').value = '';
-                // Reload members list and refresh Paid By dropdown
+                // Reload members list and refresh Paid By dropdown & votes list
                 await loadMembers();
+                loadVotes();
                 showToast('Member added successfully!', 'success');
             } else {
                 showAlert('add-member-alert', 'danger', data.error || 'Failed to add member.');
@@ -290,7 +300,100 @@ async function loadSettlements() {
     }
 }
 
-// ===================== VOTE =====================
+// ===================== TRIP CLOSURE VOTES =====================
+async function loadVotes() {
+    const container = document.getElementById('member-votes-list');
+    const counterEl = document.getElementById('vote-progress-counter');
+    const initiateBtn = document.getElementById('close-group-btn');
+    const castControls = document.getElementById('cast-vote-controls');
+
+    if (!container) return;
+
+    try {
+        const res = await apiFetch(`/api/groups/${groupId}/votes`);
+        if (!res.ok) throw new Error('Failed to fetch votes');
+
+        const votes = await res.json();
+        const approvedCount = votes.filter(v => v.approved === true).length;
+        const totalCount    = votes.length;
+
+        if (counterEl) {
+            counterEl.textContent = `${approvedCount} / ${totalCount} Approved`;
+        }
+
+        // Render member votes list showing which users voted to end the trip
+        if (votes.length === 0) {
+            container.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">No member vote records available.</p>';
+        } else {
+            container.innerHTML = votes.map(v => {
+                let badge = '<span class="badge" style="background:rgba(245,158,11,0.12); color:#fbbf24; border-color:rgba(245,158,11,0.25);"><i class="bi bi-hourglass-split"></i> Pending</span>';
+                if (v.approved === true) {
+                    badge = '<span class="badge" style="background:rgba(16,185,129,0.12); color:#34d399; border-color:rgba(16,185,129,0.25);"><i class="bi bi-check-circle-fill"></i> Voted to End Trip</span>';
+                } else if (v.approved === false) {
+                    badge = '<span class="badge" style="background:rgba(244,63,94,0.12); color:#f87171; border-color:rgba(244,63,94,0.25);"><i class="bi bi-x-circle-fill"></i> Voted Keep Open</span>';
+                }
+
+                const voteTimeStr = v.votedAt ? `<span style="font-size:0.75rem; color:var(--text-muted); display:block; margin-top:2px;">${formatDate(v.votedAt)}</span>` : '';
+
+                return `
+                    <div class="member-item" style="justify-content:space-between; align-items:center;">
+                        <div style="display:flex; align-items:center; gap:0.75rem;">
+                            <div class="member-avatar">${escapeHtml(getInitials(v.userName))}</div>
+                            <div class="member-info">
+                                <div class="member-name">${escapeHtml(v.userName)} ${v.userId == currentUser.id ? '(You)' : ''}</div>
+                                <div class="member-email">${escapeHtml(v.userEmail)}</div>
+                                ${voteTimeStr}
+                            </div>
+                        </div>
+                        <div>${badge}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Adjust UI controls based on Group status
+        const groupStatus = currentGroup ? currentGroup.status : 'ACTIVE';
+        if (groupStatus === 'CLOSURE_VOTING') {
+            if (initiateBtn) initiateBtn.style.display = 'none';
+            if (castControls) castControls.style.display = 'flex';
+        } else if (groupStatus === 'SETTLED' || groupStatus === 'CLOSED') {
+            if (initiateBtn) {
+                initiateBtn.style.display = 'block';
+                initiateBtn.disabled = true;
+                initiateBtn.innerHTML = '<i class="bi bi-check-all"></i> Trip Settled & Closed';
+            }
+            if (castControls) castControls.style.display = 'none';
+        } else {
+            if (initiateBtn) {
+                initiateBtn.style.display = 'block';
+                initiateBtn.disabled = false;
+                initiateBtn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Initiate Closure Vote';
+            }
+            if (castControls) castControls.style.display = 'none';
+        }
+
+    } catch (err) {
+        container.innerHTML = '<p style="color:var(--danger); font-size:0.85rem;">Failed to load closure votes.</p>';
+    }
+}
+
+function setupVoteActions() {
+    const initiateBtn  = document.getElementById('close-group-btn');
+    const approveBtn   = document.getElementById('vote-approve-btn');
+    const rejectBtn    = document.getElementById('vote-reject-btn');
+
+    if (initiateBtn) {
+        initiateBtn.addEventListener('click', initiateVote);
+    }
+    if (approveBtn) {
+        approveBtn.addEventListener('click', () => castVote(true));
+    }
+    if (rejectBtn) {
+        rejectBtn.addEventListener('click', () => castVote(false));
+    }
+}
+
+// ===================== VOTE ACTIONS =====================
 async function initiateVote() {
     const btn     = document.getElementById('close-group-btn');
     const alertEl = document.getElementById('vote-alert');
@@ -306,6 +409,8 @@ async function initiateVote() {
         if (res.ok) {
             alertEl.innerHTML = `<div class="alert alert-success"><i class="bi bi-check-circle-fill"></i> ${data.message}</div>`;
             showToast('Closure vote initiated!', 'success');
+            await loadGroupDetails();
+            await loadVotes();
         } else {
             alertEl.innerHTML = `<div class="alert alert-danger"><i class="bi bi-exclamation-circle-fill"></i> ${data.error}</div>`;
         }
@@ -313,7 +418,38 @@ async function initiateVote() {
         alertEl.innerHTML = `<div class="alert alert-danger"><i class="bi bi-exclamation-circle-fill"></i> Network error.</div>`;
     } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Initiate Vote';
+    }
+}
+
+async function castVote(approve) {
+    const alertEl    = document.getElementById('vote-alert');
+    const approveBtn = document.getElementById('vote-approve-btn');
+    const rejectBtn  = document.getElementById('vote-reject-btn');
+
+    if (approveBtn) approveBtn.disabled = true;
+    if (rejectBtn) rejectBtn.disabled = true;
+    alertEl.innerHTML = '';
+
+    try {
+        const res = await apiFetch(`/api/groups/${groupId}/vote`, {
+            method: 'POST',
+            body: JSON.stringify({ approve })
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+            alertEl.innerHTML = `<div class="alert alert-success"><i class="bi bi-check-circle-fill"></i> ${data.message}</div>`;
+            showToast(approve ? 'Voted to end trip!' : 'Voted to keep trip open!', 'success');
+            await loadGroupDetails();
+            await loadVotes();
+        } else {
+            alertEl.innerHTML = `<div class="alert alert-danger"><i class="bi bi-exclamation-circle-fill"></i> ${data.error || 'Failed to cast vote.'}</div>`;
+        }
+    } catch (err) {
+        alertEl.innerHTML = `<div class="alert alert-danger"><i class="bi bi-exclamation-circle-fill"></i> Network error.</div>`;
+    } finally {
+        if (approveBtn) approveBtn.disabled = false;
+        if (rejectBtn) rejectBtn.disabled = false;
     }
 }
 

@@ -6,6 +6,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import com.smartbillapp.dto.TripVoteDTO;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -16,6 +18,11 @@ public class VoteController {
 
     public VoteController(TripClosureService tripClosureService) {
         this.tripClosureService = tripClosureService;
+    }
+
+    @GetMapping
+    public ResponseEntity<List<TripVoteDTO>> getVotes(@PathVariable Long groupId) {
+        return ResponseEntity.ok(tripClosureService.getGroupVotes(groupId));
     }
 
     @PostMapping("/initiate")

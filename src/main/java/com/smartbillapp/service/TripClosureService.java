@@ -11,6 +11,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+import com.smartbillapp.dto.TripVoteDTO;
+import java.util.Map;
+import java.util.stream.Collectors;
+
 @Service
 public class TripClosureService {
 
@@ -69,4 +73,30 @@ public class TripClosureService {
             groupRepository.save(group);
         }
     }
-}
+
+    @Transactional(readOnly = true)
+    public List<TripVoteDTO> getGroupVotes(Long groupId) {
+        if (!groupRepository.existsById(groupId)) {
+            throw new ResourceNotFoundException("Group not found with id: " + groupId);
+        }
+
+        List<GroupMember> members = groupMemberRepository.findByGroupId(groupId);
+        List<TripVote> votes = tripVoteRepository.findByGroupId(groupId);
+
+        Map<Long, TripVote> voteMap = votes.stream()
+                .collect(Collectors.toMap(v -> v.getUser().getId(), v -> v));
+
+        return members.stream().map(m -> {
+            User user = m.getUser();
+            TripVote v = voteMap.get(user.getId());
+            Boolean approved = (v != null) ? v.isApproved() : null;
+            return new TripVoteDTO(
+                    user.getId(),
+                    user.getFullName(),
+                    user.getEmail(),
+                    approved,
+                    v != null ? v.getVotedAt() : null
+            );
+        }).collect(Collectors.toList());
+    }
+}

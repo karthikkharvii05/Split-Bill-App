@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+import com.smartbillapp.dto.TripVoteDTO;
+
 @RestController
 @RequestMapping("/api/groups")
 public class GroupController {
@@ -105,6 +107,12 @@ public class GroupController {
     @GetMapping("/{id}/settlements")
     public ResponseEntity<List<SettlementDTO>> getSettlements(@PathVariable Long id) {
         return ResponseEntity.ok(debtSimplifierService.simplifyDebts(id));
+    }
+
+    /** Get voting status of all members for a group */
+    @GetMapping("/{id}/votes")
+    public ResponseEntity<List<TripVoteDTO>> getVotes(@PathVariable Long id) {
+        return ResponseEntity.ok(tripClosureService.getGroupVotes(id));
     }
 
     /** Initiate a closure vote */

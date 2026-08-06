@@ -41,6 +41,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Allow static pages and assets
                 .requestMatchers(
+                    "/login", "/register",
                     "/login.html", "/register.html",
                     "/css/**", "/js/**", "/images/**",
                     "/favicon.ico"
@@ -51,15 +52,15 @@ public class SecurityConfig {
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form
-                .loginPage("/login.html")
+                .loginPage("/login")
                 .loginProcessingUrl("/login")
-                .defaultSuccessUrl("/index.html", true)
-                .failureUrl("/login.html?error=true")
+                .defaultSuccessUrl("/", true)
+                .failureUrl("/login?error=true")
                 .permitAll()
             )
             .logout(logout -> logout
                 .logoutUrl("/logout")
-                .logoutSuccessUrl("/login.html?logout=true")
+                .logoutSuccessUrl("/login?logout=true")
                 .invalidateHttpSession(true)
                 .deleteCookies("SMARTBILL_JSESSIONID")
                 .permitAll()
@@ -71,9 +72,9 @@ public class SecurityConfig {
                     if (uri.startsWith("/api/")) {
                         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                         response.setContentType("application/json");
-                        response.getWriter().write("{\"error\":\"Unauthorized\",\"redirect\":\"/login.html\"}");
+                        response.getWriter().write("{\"error\":\"Unauthorized\",\"redirect\":\"/login\"}");
                     } else {
-                        response.sendRedirect("/login.html");
+                        response.sendRedirect("/login");
                     }
                 })
             );
