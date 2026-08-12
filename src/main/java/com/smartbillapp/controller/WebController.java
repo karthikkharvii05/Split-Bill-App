@@ -21,8 +21,21 @@ public class WebController {
         this.groupService = groupService;
     }
 
-    @GetMapping({"/", "/index", "/dashboard"})
-    public String index(Model model, @AuthenticationPrincipal CustomUserDetails userDetails) {
+    @GetMapping({"/"})
+    public String root(@AuthenticationPrincipal CustomUserDetails userDetails, Model model) {
+        if (userDetails != null) {
+            // Logged-in user → show dashboard
+            List<GroupSummaryDTO> groups = groupService.getUserGroups(userDetails.getId());
+            model.addAttribute("groups", groups);
+            model.addAttribute("currentUser", userDetails.getUser());
+            return "index";
+        }
+        // Guest → show landing page
+        return "landing";
+    }
+
+    @GetMapping({"/index", "/dashboard"})
+    public String dashboard(Model model, @AuthenticationPrincipal CustomUserDetails userDetails) {
         if (userDetails != null) {
             List<GroupSummaryDTO> groups = groupService.getUserGroups(userDetails.getId());
             model.addAttribute("groups", groups);
@@ -39,6 +52,16 @@ public class WebController {
     @GetMapping("/register")
     public String register() {
         return "register";
+    }
+
+    @GetMapping("/landing")
+    public String landing() {
+        return "landing";
+    }
+
+    @GetMapping("/forgot-password")
+    public String forgotPassword() {
+        return "forgot-password";
     }
 
     @GetMapping({"/groups/{id}", "/group-details"})

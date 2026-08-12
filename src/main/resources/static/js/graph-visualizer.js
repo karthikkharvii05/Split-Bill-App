@@ -100,7 +100,7 @@ function renderDebtGraph(containerId, settlements) {
         interaction: {
             hover:           true,
             tooltipDelay:    150,
-            zoomView:        true,
+            zoomView:        false,
             dragView:        true,
             navigationButtons: false,
         },

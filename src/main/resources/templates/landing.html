@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Bill — Split Expenses Effortlessly</title>
+    <meta name="description" content="Smart Bill helps groups track shared expenses, split bills fairly, and settle debts with ease. Perfect for trips, roommates, and friends.">
+    <link rel="stylesheet" th:href="@{/css/styles.css}" href="/css/styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        /* ======= LANDING-SPECIFIC STYLES ======= */
+        body { overflow-x: hidden; }
+
+        /* Hero */
+        .hero {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 6rem 1.5rem 4rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: rgba(108, 99, 255, 0.12);
+            border: 1px solid rgba(108, 99, 255, 0.3);
+            color: #a78bfa;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 0.35rem 0.9rem;
+            border-radius: 100px;
+            margin-bottom: 2rem;
+            animation: fadeUp 0.5s ease both;
+        }
+
+        .hero-title {
+            font-size: clamp(2.4rem, 6vw, 4.2rem);
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -0.03em;
+            margin-bottom: 1.5rem;
+            animation: fadeUp 0.55s 0.08s ease both;
+        }
+
+        .hero-title .highlight {
+            background: linear-gradient(135deg, #6c63ff 0%, #38bdf8 50%, #10b981 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-sub {
+            font-size: 1.15rem;
+            color: var(--text-secondary);
+            max-width: 560px;
+            line-height: 1.75;
+            margin-bottom: 3rem;
+            animation: fadeUp 0.6s 0.16s ease both;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            animation: fadeUp 0.65s 0.24s ease both;
+        }
+
+        .btn-hero-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: linear-gradient(135deg, #6c63ff, #38bdf8);
+            color: #fff;
+            font-weight: 700;
+            font-size: 1rem;
+            padding: 0.85rem 2.2rem;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            box-shadow: 0 4px 24px rgba(108, 99, 255, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
+        }
+        .btn-hero-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(108, 99, 255, 0.55);
+            filter: brightness(1.1);
+        }
+
+        .btn-hero-secondary {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(255,255,255,0.06);
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 1rem;
+            padding: 0.85rem 2.2rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.2s, border-color 0.2s, transform 0.2s;
+        }
+        .btn-hero-secondary:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(108,99,255,0.4);
+            transform: translateY(-2px);
+        }
+
+        /* Scroll indicator */
+        .scroll-hint {
+            margin-top: 4rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            animation: fadeUp 0.7s 0.35s ease both;
+        }
+        .scroll-hint i { font-size: 1.2rem; animation: bounce 1.6s infinite; }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50%       { transform: translateY(6px); }
+        }
+
+        /* Divider */
+        .section-divider {
+            position: relative;
+            z-index: 1;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+        .section-label {
+            text-align: center;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+        .section-heading {
+            text-align: center;
+            font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.75rem;
+        }
+        .section-desc {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 1rem;
+            max-width: 520px;
+            margin: 0 auto 3rem;
+            line-height: 1.7;
+        }
+
+        /* Features grid */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 6rem;
+        }
+        @media (max-width: 900px) { .features-grid { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 600px) { .features-grid { grid-template-columns: 1fr; } }
+
+        .feature-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 2rem 1.75rem;
+            transition: background 0.2s, border-color 0.2s, transform 0.25s;
+            cursor: default;
+        }
+        .feature-card:hover {
+            background: var(--bg-card-hover);
+            border-color: rgba(108,99,255,0.25);
+            transform: translateY(-4px);
+        }
+        .feature-icon-wrap {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1.25rem;
+        }
+        .feature-card h3 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-bottom: 0.6rem;
+        }
+        .feature-card p {
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+            line-height: 1.65;
+        }
+
+        /* How it works */
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.25rem;
+            margin-bottom: 6rem;
+        }
+        @media (max-width: 900px) { .steps-grid { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 500px)  { .steps-grid { grid-template-columns: 1fr; } }
+
+        .step-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 1.75rem 1.5rem;
+            text-align: center;
+            position: relative;
+        }
+        .step-number {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6c63ff, #38bdf8);
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+        }
+        .step-card h4 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        .step-card p {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        /* CTA Banner */
+        .cta-banner {
+            background: linear-gradient(135deg, rgba(108,99,255,0.15) 0%, rgba(16,185,129,0.08) 100%);
+            border: 1px solid rgba(108,99,255,0.2);
+            border-radius: var(--radius-xl);
+            padding: 4rem 2rem;
+            text-align: center;
+            margin-bottom: 5rem;
+        }
+        .cta-banner h2 {
+            font-size: clamp(1.6rem, 3vw, 2.2rem);
+            font-weight: 800;
+            margin-bottom: 0.75rem;
+        }
+        .cta-banner p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        /* Navbar */
+        .landing-nav {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 2rem;
+            background: rgba(8, 8, 24, 0.7);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-weight: 800;
+            font-size: 1.1rem;
+            text-decoration: none;
+            color: var(--text-primary);
+        }
+        .nav-logo i {
+            font-size: 1.4rem;
+            background: linear-gradient(135deg, #6c63ff, #38bdf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .nav-actions { display: flex; align-items: center; gap: 0.75rem; }
+        .btn-nav-ghost {
+            padding: 0.5rem 1.2rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-decoration: none;
+            transition: background 0.2s, border-color 0.2s;
+        }
+        .btn-nav-ghost:hover { background: rgba(255,255,255,0.07); border-color: rgba(108,99,255,0.4); }
+        .btn-nav-accent {
+            padding: 0.5rem 1.2rem;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #6c63ff, #38bdf8);
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-decoration: none;
+            transition: filter 0.2s, transform 0.2s;
+        }
+        .btn-nav-accent:hover { filter: brightness(1.12); transform: translateY(-1px); }
+
+        /* Footer */
+        .landing-footer {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            padding-bottom: 2.5rem;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===== NAVBAR ===== -->
+<nav class="landing-nav">
+    <a class="nav-logo" th:href="@{/landing}" href="/landing">
+        <i class="bi bi-wallet2"></i> Smart Split Bill
+    </a>
+    <div class="nav-actions">
+        <a class="btn-nav-ghost" th:href="@{/login}" href="/login" id="nav-login-btn">Sign In</a>
+        <a class="btn-nav-accent" th:href="@{/register}" href="/register" id="nav-register-btn">Get Started</a>
+    </div>
+</nav>
+
+<!-- ===== HERO ===== -->
+<section class="hero">
+    <div class="hero-badge"><i class="bi bi-stars"></i> No more awkward money conversations</div>
+    <h1 class="hero-title">
+        Split The Bill.<br>
+        <span class="highlight">Keep the squad.</span>
+    </h1>
+    <p class="hero-sub">
+        Smart Bill tracks shared expenses for your group trips, dinners, and adventures.
+        It calculates who owes what and visualizes the optimal way to settle up.
+    </p>
+    <div class="hero-actions">
+        <a class="btn-hero-primary" th:href="@{/register}" href="/register" id="hero-register-btn">
+            <i class="bi bi-person-plus-fill"></i> Create Free Account
+        </a>
+        <a class="btn-hero-secondary" th:href="@{/login}" href="/login" id="hero-login-btn">
+            <i class="bi bi-box-arrow-in-right"></i> Sign In
+        </a>
+    </div>
+    <div class="scroll-hint">
+        <span>Learn more</span>
+        <i class="bi bi-chevron-down"></i>
+    </div>
+</section>
+
+<!-- ===== FEATURES ===== -->
+<div class="section-divider">
+    <p class="section-label">Features</p>
+    <h2 class="section-heading">Everything you need to split fairly</h2>
+    <p class="section-desc">From recording expenses to visualizing debts — Smart Bill handles it all in one place.</p>
+
+    <div class="features-grid">
+
+        <div class="feature-card fade-up">
+            <div class="feature-icon-wrap" style="background: rgba(108,99,255,0.15);">
+                <i class="bi bi-receipt" style="color: #a78bfa;"></i>
+            </div>
+            <h3>Expense Tracking</h3>
+            <p>Record any shared expense and specify who paid. Smart Bill splits the cost equally among all group members automatically.</p>
+        </div>
+
+        <div class="feature-card fade-up" style="animation-delay:0.07s;">
+            <div class="feature-icon-wrap" style="background: rgba(16,185,129,0.12);">
+                <i class="bi bi-diagram-3-fill" style="color: #34d399;"></i>
+            </div>
+            <h3>Debt Graph</h3>
+            <p>Visualize who owes whom with an interactive network graph. See optimized settlement paths to minimize the number of transactions.</p>
+        </div>
+
+        <div class="feature-card fade-up" style="animation-delay:0.14s;">
+            <div class="feature-icon-wrap" style="background: rgba(56,189,248,0.12);">
+                <i class="bi bi-people-fill" style="color: #38bdf8;"></i>
+            </div>
+            <h3>Group Management</h3>
+            <p>Create multiple groups for different events. Invite members by email and manage each group independently.</p>
+        </div>
+
+        <div class="feature-card fade-up" style="animation-delay:0.21s;">
+            <div class="feature-icon-wrap" style="background: rgba(245,158,11,0.1);">
+                <i class="bi bi-check2-circle" style="color: #fbbf24;"></i>
+            </div>
+            <h3>Trip Closure Voting</h3>
+            <p>When the adventure is over, initiate a group vote to close the trip. Everyone votes and the app finalizes all settlements.</p>
+        </div>
+
+        <div class="feature-card fade-up" style="animation-delay:0.28s;">
+            <div class="feature-icon-wrap" style="background: rgba(244,63,94,0.1);">
+                <i class="bi bi-shield-lock-fill" style="color: #f87171;"></i>
+            </div>
+            <h3>Secure Authentication</h3>
+            <p>Email OTP verification ensures only real users can register. Forgot your password? Reset it instantly via email.</p>
+        </div>
+
+        <div class="feature-card fade-up" style="animation-delay:0.35s;">
+            <div class="feature-icon-wrap" style="background: rgba(108,99,255,0.12);">
+                <i class="bi bi-lightning-charge-fill" style="color: #c4b5fd;"></i>
+            </div>
+            <h3>Real-time Updates</h3>
+            <p>Changes sync live across all connected members via WebSocket. No need to refresh — always see the latest data.</p>
+        </div>
+
+    </div>
+
+    <!-- ===== HOW IT WORKS ===== -->
+    <p class="section-label" style="margin-top:2rem;">How it works</p>
+    <h2 class="section-heading">Up and running in minutes</h2>
+    <p class="section-desc">Four simple steps to worry-free expense splitting.</p>
+
+    <div class="steps-grid">
+        <div class="step-card">
+            <div class="step-number">1</div>
+            <h4>Create an Account</h4>
+            <p>Sign up with your email and verify it with a one-time code.</p>
+        </div>
+        <div class="step-card">
+            <div class="step-number">2</div>
+            <h4>Create a Group</h4>
+            <p>Name your trip or event and invite friends by their email addresses.</p>
+        </div>
+        <div class="step-card">
+            <div class="step-number">3</div>
+            <h4>Record Expenses</h4>
+            <p>Log who paid for what. Smart Bill calculates each person's share.</p>
+        </div>
+        <div class="step-card">
+            <div class="step-number">4</div>
+            <h4>Settle Up</h4>
+            <p>View the debt graph, vote to close the trip, and pay only what you owe.</p>
+        </div>
+    </div>
+
+    <!-- ===== CTA BANNER ===== -->
+    <div class="cta-banner">
+        <h2>Ready to simplify group expenses?</h2>
+        <p>Join Smart Bill today — it's completely free.</p>
+        <div class="hero-actions" style="justify-content:center;">
+            <a class="btn-hero-primary" th:href="@{/register}" href="/register" id="cta-register-btn">
+                <i class="bi bi-person-plus-fill"></i> Create Free Account
+            </a>
+            <a class="btn-hero-secondary" th:href="@{/login}" href="/login" id="cta-login-btn">
+                <i class="bi bi-box-arrow-in-right"></i> Sign In
+            </a>
+        </div>
+    </div>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="landing-footer">
+        <p>&copy; 2026 Smart Bill. Built for friends who travel together.</p>
+    </footer>
+</div>
+
+
+</body>
+</html>

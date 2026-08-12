@@ -54,6 +54,13 @@
             <input id="login-password" type="password" name="password"
                    placeholder="Enter your password" required
                    autocomplete="current-password">
+            <div style="text-align:right; margin-top:0.4rem;">
+                <a th:href="@{/forgot-password}" href="/forgot-password"
+                   style="font-size:0.8rem; color:var(--text-muted); text-decoration:none; transition:color 0.2s;"
+                   onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-muted)'">
+                    Forgot password?
+                </a>
+            </div>
         </div>
 
         <button type="submit" class="btn-primary btn-full" id="login-btn">
@@ -86,6 +93,9 @@
         }
         if (params.has('registered')) {
             alertBox.innerHTML = `<div class="alert alert-success"><i class="bi bi-check-circle-fill"></i> Account created! Please sign in.</div>`;
+        }
+        if (params.has('reset')) {
+            alertBox.innerHTML = `<div class="alert alert-success"><i class="bi bi-check-circle-fill"></i> Password reset successfully! Please sign in with your new password.</div>`;
         }
     }
 

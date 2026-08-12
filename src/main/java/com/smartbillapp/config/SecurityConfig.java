@@ -41,13 +41,20 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Allow static pages and assets
                 .requestMatchers(
-                    "/login", "/register",
+                    "/", "/login", "/register", "/landing", "/forgot-password",
                     "/login.html", "/register.html",
                     "/css/**", "/js/**", "/images/**",
                     "/favicon.ico"
                 ).permitAll()
-                // Allow public API registration
-                .requestMatchers("/api/auth/register").permitAll()
+                // Allow public auth API endpoints (registration, OTP, password reset)
+                .requestMatchers(
+                    "/api/auth/register",
+                    "/api/auth/register-with-otp",
+                    "/api/auth/send-otp",
+                    "/api/auth/resend-otp",
+                    "/api/auth/forgot-password",
+                    "/api/auth/reset-password"
+                ).permitAll()
                 // Everything else requires login
                 .anyRequest().authenticated()
             )

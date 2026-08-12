@@ -40,9 +40,14 @@ public class VoteController {
     @PostMapping
     public ResponseEntity<?> castVote(
             @PathVariable Long groupId,
-            @RequestParam boolean approve,
+            @RequestBody Map<String, Object> body,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         try {
+            Object approveVal = body.get("approve");
+            if (approveVal == null) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Missing 'approve' field in request body"));
+            }
+            boolean approve = Boolean.parseBoolean(approveVal.toString());
             tripClosureService.castVote(groupId, userDetails.getId(), approve);
             return ResponseEntity.ok(Map.of("message", "Vote cast successfully"));
         } catch (Exception e) {
