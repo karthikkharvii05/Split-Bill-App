@@ -269,12 +269,20 @@
         const email    = document.getElementById('reg-email').value.trim();
         const password = document.getElementById('reg-password').value;
 
+        // Validation
         if (!name || !email || !password) {
             showAlert('info-alert', 'danger', 'All fields are required.');
             return;
         }
         if (password.length < 8) {
             showAlert('info-alert', 'danger', 'Password must be at least 8 characters.');
+            return;
+        }
+        
+        // Validate email format
+        const emailRegex = /^[A-Za-z0-9+_.-]+@(.+)$/;
+        if (!emailRegex.test(email)) {
+            showAlert('info-alert', 'danger', 'Please enter a valid email address.');
             return;
         }
 
@@ -294,14 +302,21 @@
                 pendingPassword = password;
 
                 document.getElementById('otp-email-display').textContent = email;
-                goToStep('step-otp', 1);
-                startCountdown(300);
-                document.getElementById('d0').focus();
+                showAlert('info-alert', 'success', 'Verification code sent to ' + email + '! Check your inbox and spam folder.');
+                setTimeout(() => {
+                    goToStep('step-otp', 1);
+                    startCountdown(300);
+                    document.getElementById('d0').focus();
+                }, 1000);
+            } else if (res.status === 503) {
+                // Email service error
+                showAlert('info-alert', 'danger', '<strong>Email Service Error:</strong><br>' + (data.error || 'Could not send verification code. Please check that the email address is correct and try again.'));
             } else {
-                showAlert('info-alert', 'danger', data.error || 'Could not send verification code.');
+                // Other errors (validation, already registered, etc.)
+                showAlert('info-alert', 'danger', data.error || 'Could not send verification code. Please try again.');
             }
-        } catch {
-            showAlert('info-alert', 'danger', 'Network error. Please try again.');
+        } catch (err) {
+            showAlert('info-alert', 'danger', 'Network error. Please check your internet connection and try again.');
         } finally {
             setBtn('send-otp-btn', false, '<i class="bi bi-envelope-check"></i> Continue — Verify Email');
         }
@@ -318,15 +333,18 @@
             });
             const data = await res.json();
             if (res.ok) {
-                showAlert('otp-alert', 'success', 'A new code has been sent to your email.');
+                showAlert('otp-alert', 'success', 'A new verification code has been sent to ' + pendingEmail + '!');
                 startCountdown(300);
                 document.querySelectorAll('.otp-digit').forEach(d => d.value = '');
                 document.getElementById('d0').focus();
+            } else if (res.status === 503) {
+                // Email service error
+                showAlert('otp-alert', 'danger', '<strong>Email Service Error:</strong><br>' + (data.error || 'Could not resend the code. Please try again.'));
             } else {
-                showAlert('otp-alert', 'danger', data.error || 'Could not resend code.');
+                showAlert('otp-alert', 'danger', data.error || 'Could not resend code. Please try again.');
             }
-        } catch {
-            showAlert('otp-alert', 'danger', 'Network error. Please try again.');
+        } catch (err) {
+            showAlert('otp-alert', 'danger', 'Network error. Please check your connection and try again.');
         }
     }
 

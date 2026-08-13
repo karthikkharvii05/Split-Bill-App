@@ -23,9 +23,9 @@ public class UserService {
     private final SecureRandom random = new SecureRandom();
 
     public UserService(UserRepository userRepository,
-                       OtpTokenRepository otpTokenRepository,
-                       EmailService emailService,
-                       PasswordEncoder passwordEncoder) {
+            OtpTokenRepository otpTokenRepository,
+            EmailService emailService,
+            PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.otpTokenRepository = otpTokenRepository;
         this.emailService = emailService;
@@ -35,6 +35,13 @@ public class UserService {
     @Transactional
     public void sendRegistrationOtp(String email) {
         String cleanEmail = email.toLowerCase().trim();
+
+        // Validate email format
+        if (cleanEmail.isEmpty() || !cleanEmail.matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
+            throw new IllegalArgumentException("Invalid email address format: " + cleanEmail);
+        }
+
+        // Check if email is already registered
         if (userRepository.existsByEmail(cleanEmail)) {
             throw new IllegalArgumentException("Email is already registered!");
         }
@@ -48,8 +55,7 @@ public class UserService {
                 otp,
                 "Smart Bill — Verify Your Email",
                 "Email Verification Code",
-                "Thank you for registering! Please use the 6-digit verification code below to complete your account setup."
-        );
+                "Thank you for registering! Please use the 6-digit verification code below to complete your account setup.");
     }
 
     @Transactional
@@ -64,8 +70,7 @@ public class UserService {
         User user = new User(
                 cleanEmail,
                 passwordEncoder.encode(request.getPassword()),
-                request.getFullName().trim()
-        );
+                request.getFullName().trim());
 
         User savedUser = userRepository.save(user);
         return new UserSummaryDTO(savedUser.getId(), savedUser.getEmail(), savedUser.getFullName());
@@ -81,8 +86,7 @@ public class UserService {
         User user = new User(
                 cleanEmail,
                 passwordEncoder.encode(request.getPassword()),
-                request.getFullName().trim()
-        );
+                request.getFullName().trim());
 
         User savedUser = userRepository.save(user);
         return new UserSummaryDTO(savedUser.getId(), savedUser.getEmail(), savedUser.getFullName());
@@ -91,6 +95,12 @@ public class UserService {
     @Transactional
     public void sendForgotPasswordOtp(String email) {
         String cleanEmail = email.toLowerCase().trim();
+
+        // Validate email format
+        if (cleanEmail.isEmpty() || !cleanEmail.matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
+            throw new IllegalArgumentException("Invalid email address format: " + cleanEmail);
+        }
+
         User user = userRepository.findByEmail(cleanEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("No account found with email: " + cleanEmail));
 
@@ -103,8 +113,8 @@ public class UserService {
                 otp,
                 "Smart Bill — Password Reset Request",
                 "Reset Your Password",
-                "We received a request to reset your password for " + user.getFullName() + ". Enter the code below to proceed."
-        );
+                "We received a request to reset your password for " + user.getFullName()
+                        + ". Enter the code below to proceed.");
     }
 
     @Transactional
@@ -126,12 +136,18 @@ public class UserService {
     @Transactional
     public void resendOtp(String email, OtpToken.TokenType tokenType) {
         String cleanEmail = email.toLowerCase().trim();
+
+        if (cleanEmail.isEmpty() || !cleanEmail.matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
+            throw new IllegalArgumentException("Invalid email address format: " + cleanEmail);
+        }
+
         String otp = generateOtpCode();
 
         OtpToken token = new OtpToken(cleanEmail, otp, tokenType, 5);
         otpTokenRepository.save(token);
 
-        String subject = tokenType == OtpToken.TokenType.VERIFICATION ? "Smart Bill — Resent Verification Code" : "Smart Bill — Resent Password Reset Code";
+        String subject = tokenType == OtpToken.TokenType.VERIFICATION ? "Smart Bill — Resent Verification Code"
+                : "Smart Bill — Resent Password Reset Code";
         String title = tokenType == OtpToken.TokenType.VERIFICATION ? "Email Verification Code" : "Reset Your Password";
         String desc = "Your new 6-digit code is below. It expires in 5 minutes.";
 
@@ -141,8 +157,10 @@ public class UserService {
     @Transactional
     public void verifyOtp(String email, String otpCode, OtpToken.TokenType tokenType) {
         String cleanEmail = email.toLowerCase().trim();
-        OtpToken token = otpTokenRepository.findTopByEmailAndTokenTypeAndVerifiedFalseOrderByCreatedAtDesc(cleanEmail, tokenType)
-                .orElseThrow(() -> new IllegalArgumentException("Invalid or expired OTP code. Please request a new code."));
+        OtpToken token = otpTokenRepository
+                .findTopByEmailAndTokenTypeAndVerifiedFalseOrderByCreatedAtDesc(cleanEmail, tokenType)
+                .orElseThrow(
+                        () -> new IllegalArgumentException("Invalid or expired OTP code. Please request a new code."));
 
         if (token.isExpired()) {
             throw new IllegalArgumentException("OTP code has expired! Please click Resend Code.");

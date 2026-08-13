@@ -24,9 +24,9 @@ public class TripClosureService {
     private final UserRepository userRepository;
 
     public TripClosureService(GroupRepository groupRepository,
-                              GroupMemberRepository groupMemberRepository,
-                              TripVoteRepository tripVoteRepository,
-                              UserRepository userRepository) {
+            GroupMemberRepository groupMemberRepository,
+            TripVoteRepository tripVoteRepository,
+            UserRepository userRepository) {
         this.groupRepository = groupRepository;
         this.groupMemberRepository = groupMemberRepository;
         this.tripVoteRepository = tripVoteRepository;
@@ -42,6 +42,10 @@ public class TripClosureService {
             throw new IllegalArgumentException("User is not a member of this group");
         }
 
+        // Clear any stale vote records so a fresh closure vote starts from a clean
+        // slate.
+        tripVoteRepository.deleteByGroupId(groupId);
+
         group.setStatus(GroupStatus.CLOSURE_VOTING);
         groupRepository.save(group);
     }
@@ -50,6 +54,10 @@ public class TripClosureService {
     public void castVote(Long groupId, Long userId, boolean approve) {
         Group group = groupRepository.findById(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException("Group not found with id: " + groupId));
+
+        if (!groupMemberRepository.existsByGroupIdAndUserId(groupId, userId)) {
+            throw new IllegalArgumentException("User is not a member of this group");
+        }
 
         if (group.getStatus() != GroupStatus.CLOSURE_VOTING) {
             throw new IllegalStateException("Group is not currently accepting closure votes");
@@ -64,7 +72,6 @@ public class TripClosureService {
         vote.setApproved(approve);
         tripVoteRepository.save(vote);
 
-        // Check if all members have approved
         List<GroupMember> members = groupMemberRepository.findByGroupId(groupId);
         long approvalCount = tripVoteRepository.countByGroupIdAndApprovedTrue(groupId);
 
@@ -84,7 +91,10 @@ public class TripClosureService {
         List<TripVote> votes = tripVoteRepository.findByGroupId(groupId);
 
         Map<Long, TripVote> voteMap = votes.stream()
-                .collect(Collectors.toMap(v -> v.getUser().getId(), v -> v));
+                .collect(Collectors.toMap(
+                        v -> v.getUser().getId(),
+                        v -> v,
+                        (existing, replacement) -> replacement));
 
         return members.stream().map(m -> {
             User user = m.getUser();
@@ -95,8 +105,7 @@ public class TripClosureService {
                     user.getFullName(),
                     user.getEmail(),
                     approved,
-                    v != null ? v.getVotedAt() : null
-            );
+                    v != null ? v.getVotedAt() : null);
         }).collect(Collectors.toList());
     }
-}
+}

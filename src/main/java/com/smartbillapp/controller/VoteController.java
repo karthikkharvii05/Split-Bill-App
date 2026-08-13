@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/groups/{groupId}/vote")
+@RequestMapping("/internal/groups/{groupId}/vote")
 public class VoteController {
 
     private final TripClosureService tripClosureService;
