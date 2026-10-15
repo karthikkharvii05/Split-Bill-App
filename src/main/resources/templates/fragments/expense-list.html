@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="expenseList" id="expense-list-fragment-container">
+
+    <!-- Filter Form -->
+    <form method="get" th:action="@{/groups/{id}(id=${group != null ? group.id : ''})}" class="expense-filter-form" id="expense-filter-form">
+        <div class="filter-group">
+            <label for="filter-person"><i class="bi bi-person"></i> Person</label>
+            <select id="filter-person" name="paidByUserId">
+                <option value="">All members</option>
+                <option th:each="m : ${members}"
+                        th:value="${m.id}"
+                        th:text="${m.fullName}"
+                        th:selected="${selectedPaidByUserId != null and selectedPaidByUserId == m.id}">
+                    Member Name
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="filter-from"><i class="bi bi-calendar-event"></i> From</label>
+            <input type="date" id="filter-from" name="from" th:value="${filterFrom}" placeholder="yyyy-MM-dd">
+        </div>
+
+        <div class="filter-group">
+            <label for="filter-to"><i class="bi bi-calendar-event"></i> To</label>
+            <input type="date" id="filter-to" name="to" th:value="${filterTo}" placeholder="yyyy-MM-dd">
+        </div>
+
+        <div class="filter-group" style="flex-grow: 1.5;">
+            <label for="filter-keyword"><i class="bi bi-search"></i> Keyword</label>
+            <input type="text" id="filter-keyword" name="keyword" th:value="${filterKeyword}" placeholder="Search description...">
+        </div>
+
+        <div class="filter-actions">
+            <button type="submit" class="btn-primary" aria-label="Apply filters" style="padding: 0.35rem 0.65rem; font-size: 0.82rem;">
+                <i class="bi bi-funnel-fill"></i> Filter
+            </button>
+            <a th:href="@{/groups/{id}(id=${group != null ? group.id : ''})}" class="btn-outline" aria-label="Clear filters" style="padding: 0.35rem 0.65rem; font-size: 0.82rem;">
+                Clear
+            </a>
+        </div>
+    </form>
+
+    <!-- Expenses List Container -->
+    <div id="expense-list-content" class="compact-expense-list">
+
+        <!-- Case 1: Matching Expenses Exist -->
+        <div th:if="${expenses != null and !expenses.isEmpty()}">
+            <div th:each="e : ${expenses}" class="compact-expense-row">
+                <div class="compact-expense-main">
+                    <span class="compact-expense-desc" th:text="${e.description}">Dinner</span>
+                    <span class="compact-expense-amount" th:text="${e.formattedAmount}">₹500.00</span>
+                </div>
+                <div class="compact-expense-sub">
+                    <span>Paid by <strong th:text="${e.paidByName}">User</strong></span>
+                    <span th:text="${#temporals.format(e.createdAt, 'dd-MM-yyyy HH:mm')}">01-01-2026</span>
+                </div>
+            </div>
+
+            <!-- More Expenses Notice if count > 5 -->
+            <div th:if="${hasMore}" class="more-expenses-notice" id="more-expenses-notice">
+                + <span th:text="${moreCount}">X</span> more expenses. Download Excel to view all.
+            </div>
+        </div>
+
+        <!-- Case 2: Empty State (a) No Group Expenses At All -->
+        <div th:if="${totalGroupCount == 0 and (expenses == null or expenses.isEmpty())}" class="empty-state-container" id="empty-state-no-expenses">
+            <div class="empty-state-icon"><i class="bi bi-receipt"></i></div>
+            <div>No expenses recorded yet for this trip.</div>
+            <div style="margin-top:0.4rem;">
+                <a href="#expense-form" onclick="document.getElementById('exp-desc')?.focus(); return true;" class="btn-outline" style="font-size:0.8rem; padding:0.25rem 0.6rem;">
+                    <i class="bi bi-plus-circle"></i> Add expense
+                </a>
+            </div>
+        </div>
+
+        <!-- Case 3: Empty State (b) Filters applied but 0 matching results -->
+        <div th:if="${totalGroupCount != null and totalGroupCount > 0 and (expenses == null or expenses.isEmpty())}" class="empty-state-container" id="empty-state-no-matches">
+            <div class="empty-state-icon"><i class="bi bi-search"></i></div>
+            <div>No expenses match your filter criteria.</div>
+            <div style="margin-top:0.4rem;">
+                <a th:href="@{/groups/{id}(id=${group != null ? group.id : ''})}" class="btn-outline" style="font-size:0.8rem; padding:0.25rem 0.6rem;">
+                    <i class="bi bi-x-circle"></i> Clear filters
+                </a>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>

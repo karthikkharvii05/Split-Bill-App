@@ -34,6 +34,10 @@ public class ExpenseSummaryDTO {
     public BigDecimal getTotalAmount() { return totalAmount; }
     public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }
 
+    public String getFormattedAmount() {
+        return com.smartbillapp.util.MoneyUtils.formatRupees(totalAmount);
+    }
+
     public String getPaidByName() { return paidByName; }
     public void setPaidByName(String paidByName) { this.paidByName = paidByName; }
 

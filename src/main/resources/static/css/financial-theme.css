@@ -1,0 +1,296 @@
+/* ===================================================================
+   financial-theme.css — Simple, Calm Financial Look (NO ANIMATIONS)
+   =================================================================== */
+
+:root {
+  --bg-main: #F4F6F9;
+  --bg-card: #FFFFFF;
+  --border-color: #E2E8F0;
+  --border-radius: 12px;
+  --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.05);
+
+  --color-navy: #0B2545;
+  --color-teal: #13A89E;
+  --color-green: #059669;
+  --color-red: #DC2626;
+  --color-muted: #64748B;
+  --color-text: #1E293B;
+
+  --font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Global Reset for Animations & Transitions */
+*, *::before, *::after {
+  animation: none !important;
+  transition: background-color 80ms ease, color 80ms ease, border-color 80ms ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  margin: 0;
+  padding: 0;
+  line-height: 1.5;
+}
+
+/* Headings */
+h1, h2, h3, h4, h5, h6 {
+  color: var(--color-navy);
+  font-weight: 600;
+  margin-top: 0;
+}
+
+/* Cards */
+.card, .auth-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  box-shadow: var(--shadow-subtle);
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+  backdrop-filter: none !important;
+}
+
+/* Buttons */
+.btn-primary, button[type="submit"].btn-primary {
+  background-color: var(--color-navy);
+  color: #FFFFFF;
+  border: 1px solid var(--color-navy);
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  font-weight: 500;
+  font-size: 0.875rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  text-decoration: none;
+}
+
+.btn-primary:hover, .btn-primary:focus {
+  background-color: #071930;
+  border-color: #071930;
+}
+
+.btn-outline, .btn-secondary {
+  background-color: transparent;
+  color: var(--color-navy);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 0.4rem 0.8rem;
+  font-weight: 500;
+  font-size: 0.85rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  text-decoration: none;
+}
+
+.btn-outline:hover, .btn-outline:focus {
+  background-color: #E2E8F0;
+  color: var(--color-navy);
+}
+
+.btn-teal {
+  background-color: var(--color-teal);
+  color: #FFFFFF;
+  border: 1px solid var(--color-teal);
+  border-radius: 6px;
+  padding: 0.4rem 0.85rem;
+  font-weight: 500;
+  font-size: 0.85rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  text-decoration: none;
+}
+
+.btn-teal:hover, .btn-teal:focus {
+  background-color: #0F8880;
+}
+
+.btn-teal:disabled {
+  background-color: #94A3B8;
+  border-color: #94A3B8;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* Focus Outlines for Accessibility */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--color-teal);
+  outline-offset: 2px;
+}
+
+/* Links */
+a {
+  color: var(--color-teal);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* Compact Expenses Card & Filtering UI */
+.expenses-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.expenses-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.count-badge {
+  background-color: #E2E8F0;
+  color: var(--color-navy);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: 12px;
+}
+
+.expense-filter-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  background-color: #F8FAFC;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  flex: 1 1 120px;
+  min-width: 110px;
+}
+
+.filter-group label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.filter-group input, .filter-group select {
+  padding: 0.35rem 0.55rem;
+  font-size: 0.82rem;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background-color: #FFFFFF;
+  color: var(--color-text);
+  box-sizing: border-box;
+}
+
+.filter-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+  margin-top: auto;
+}
+
+/* Compact Expense List Rows */
+.compact-expense-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.compact-expense-row {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background-color: #FFFFFF;
+}
+
+.compact-expense-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 500;
+  font-size: 0.9rem;
+  color: var(--color-text);
+}
+
+.compact-expense-desc {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 70%;
+}
+
+.compact-expense-amount {
+  font-weight: 600;
+  color: var(--color-navy);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.compact-expense-sub {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  margin-top: 0.15rem;
+}
+
+.more-expenses-notice {
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--color-muted);
+  padding: 0.5rem 0;
+  border-top: 1px dashed var(--border-color);
+  margin-top: 0.5rem;
+}
+
+.empty-state-container {
+  text-align: center;
+  padding: 1.5rem 1rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.empty-state-icon {
+  font-size: 1.8rem;
+  margin-bottom: 0.3rem;
+  color: var(--color-muted);
+}
+
+/* Amounts */
+.amount-positive {
+  color: var(--color-green);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.amount-negative {
+  color: var(--color-red);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

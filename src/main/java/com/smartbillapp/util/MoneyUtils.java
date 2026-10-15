@@ -15,6 +15,12 @@ public class MoneyUtils {
                              : amount.setScale(SCALE, ROUNDING_MODE);
     }
 
+    public static String formatRupees(BigDecimal amount) {
+        BigDecimal val = amount == null ? BigDecimal.ZERO : amount.setScale(SCALE, RoundingMode.HALF_UP);
+        java.text.NumberFormat rupeeFormat = java.text.NumberFormat.getCurrencyInstance(new java.util.Locale("en", "IN"));
+        return rupeeFormat.format(val);
+    }
+
     /**
      * Splits an amount equally among N participants, allocating penny remainders 
      * cleanly so the sum of splits strictly matches totalAmount.

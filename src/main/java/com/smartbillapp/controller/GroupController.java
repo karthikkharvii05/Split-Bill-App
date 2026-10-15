@@ -26,15 +26,18 @@ public class GroupController {
     private final ExpenseService expenseService;
     private final DebtSimplifierService debtSimplifierService;
     private final TripClosureService tripClosureService;
+    private final com.smartbillapp.security.GroupSecurityEvaluator groupSecurityEvaluator;
 
     public GroupController(GroupService groupService,
                            ExpenseService expenseService,
                            DebtSimplifierService debtSimplifierService,
-                           TripClosureService tripClosureService) {
+                           TripClosureService tripClosureService,
+                           com.smartbillapp.security.GroupSecurityEvaluator groupSecurityEvaluator) {
         this.groupService = groupService;
         this.expenseService = expenseService;
         this.debtSimplifierService = debtSimplifierService;
         this.tripClosureService = tripClosureService;
+        this.groupSecurityEvaluator = groupSecurityEvaluator;
     }
 
     /** List all groups the logged-in user belongs to */
@@ -97,10 +100,46 @@ public class GroupController {
         }
     }
 
-    /** Get all expenses for a group (includes paidByName) */
+    /** Get filtered expenses for a group (includes pagination metadata) */
     @GetMapping("/{id}/expenses")
-    public ResponseEntity<List<ExpenseSummaryDTO>> getGroupExpenses(@PathVariable Long id) {
-        return ResponseEntity.ok(expenseService.getGroupExpensesSummary(id));
+    public ResponseEntity<com.smartbillapp.dto.FilteredExpensesDTO> getGroupExpenses(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long paidByUserId,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to,
+            @RequestParam(required = false) String keyword) {
+        return ResponseEntity.ok(expenseService.getFilteredExpensesSummary(id, paidByUserId, from, to, keyword));
+    }
+
+    /** Export all matching expenses for a group to Excel */
+    @GetMapping({"/{id}/expenses/export", "/groups/{id}/expenses/export"})
+    public ResponseEntity<byte[]> exportExpenses(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long paidByUserId,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to,
+            @RequestParam(required = false) String keyword,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        if (userDetails == null || !groupSecurityEvaluator.isMember(id, userDetails.getId())) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
+        }
+
+        try {
+            List<com.smartbillapp.model.Expense> expenses = expenseService.getFilteredExpensesForExport(id, paidByUserId, from, to, keyword);
+            byte[] excelBytes = com.smartbillapp.util.ExcelExporter.exportExpensesToExcel(expenses);
+
+            String filename = "smart-bill-expenses-" + java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE) + ".xlsx";
+
+            org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
+            headers.setContentType(org.springframework.http.MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
+            headers.setContentDisposition(org.springframework.http.ContentDisposition.attachment().filename(filename).build());
+            headers.setContentLength(excelBytes.length);
+
+            return new ResponseEntity<>(excelBytes, headers, org.springframework.http.HttpStatus.OK);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().build();
+        }
     }
 
     /** Get simplified settlement graph data for a group */

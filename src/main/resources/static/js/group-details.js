@@ -161,43 +161,109 @@ function setupAddMemberForm() {
 
 // ===================== EXPENSES =====================
 async function loadExpenses() {
-    const container = document.getElementById('expense-list');
+    const container = document.getElementById('expense-list-content') || document.getElementById('expense-list');
     const countEl   = document.getElementById('expense-count');
+    const exportBtn = document.getElementById('btn-export-excel');
 
-    container.innerHTML = '<div class="loading-text"><span class="loader"></span> Loading expenses...</div>';
+    if (!container) return;
+
+    // Attach export button handler if not already attached
+    if (exportBtn && !exportBtn.dataset.handlerAttached) {
+        exportBtn.dataset.handlerAttached = "true";
+        exportBtn.addEventListener('click', (e) => {
+            if (exportBtn.style.pointerEvents === 'none' || exportBtn.hasAttribute('disabled')) {
+                e.preventDefault();
+                return;
+            }
+            const originalHTML = exportBtn.innerHTML;
+            exportBtn.innerHTML = '<i class="bi bi-download"></i> Exporting…';
+            exportBtn.style.pointerEvents = 'none';
+            setTimeout(() => {
+                exportBtn.innerHTML = originalHTML;
+                exportBtn.style.pointerEvents = 'auto';
+            }, 2500);
+        });
+    }
 
     try {
-        const res = await apiFetch(`/api/groups/${groupId}/expenses`);
-        if (!res.ok) throw new Error();
-        const expenses = await res.json();
+        // Read current URL filter parameters if present
+        const urlParams = new URLSearchParams(window.location.search);
+        const queryStr = urlParams.toString() ? `?${urlParams.toString()}` : '';
 
-        countEl.textContent = expenses.length;
+        const res = await apiFetch(`/api/groups/${groupId}/expenses${queryStr}`);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+
+        // data can be FilteredExpensesDTO or array fallback
+        const expenses = Array.isArray(data) ? data : (data.expenses || []);
+        const totalMatchingCount = data.totalMatchingCount !== undefined ? data.totalMatchingCount : expenses.length;
+        const totalGroupCount = data.totalGroupCount !== undefined ? data.totalGroupCount : expenses.length;
+        const hasMore = data.hasMore !== undefined ? data.hasMore : (totalMatchingCount > 5);
+        const moreCount = data.moreCount !== undefined ? data.moreCount : Math.max(0, totalMatchingCount - 5);
+
+        if (countEl) countEl.textContent = totalMatchingCount;
+
+        // Update Export Button state
+        if (exportBtn) {
+            if (totalMatchingCount === 0) {
+                exportBtn.style.pointerEvents = 'none';
+                exportBtn.style.opacity = '0.55';
+            } else {
+                exportBtn.style.pointerEvents = 'auto';
+                exportBtn.style.opacity = '1';
+            }
+        }
 
         if (expenses.length === 0) {
-            container.innerHTML = `
-                <div class="no-settlements" style="height:120px;">
-                    <i class="bi bi-receipt" style="color:var(--text-muted);"></i>
-                    <span>No expenses recorded yet.</span>
-                </div>`;
+            if (totalGroupCount === 0) {
+                container.innerHTML = `
+                    <div class="empty-state-container">
+                        <div class="empty-state-icon"><i class="bi bi-receipt"></i></div>
+                        <div>No expenses recorded yet for this trip.</div>
+                        <div style="margin-top:0.4rem;">
+                            <a href="#expense-form" onclick="document.getElementById('exp-desc')?.focus(); return true;" class="btn-outline" style="font-size:0.8rem; padding:0.25rem 0.6rem;">
+                                <i class="bi bi-plus-circle"></i> Add expense
+                            </a>
+                        </div>
+                    </div>`;
+            } else {
+                container.innerHTML = `
+                    <div class="empty-state-container">
+                        <div class="empty-state-icon"><i class="bi bi-search"></i></div>
+                        <div>No expenses match your filter criteria.</div>
+                        <div style="margin-top:0.4rem;">
+                            <a href="/groups/${groupId}" class="btn-outline" style="font-size:0.8rem; padding:0.25rem 0.6rem;">
+                                <i class="bi bi-x-circle"></i> Clear filters
+                            </a>
+                        </div>
+                    </div>`;
+            }
             return;
         }
 
-        container.innerHTML = expenses.map(e => `
-            <div class="expense-item">
-                <div class="expense-icon"><i class="bi bi-receipt"></i></div>
-                <div class="expense-info">
-                    <div class="expense-desc">${escapeHtml(e.description)}</div>
-                    <div class="expense-paid-by">
-                        Paid by <span>${escapeHtml(e.paidByName)}</span>
-                        &nbsp;·&nbsp; ${formatDate(e.createdAt)}
-                    </div>
+        const rowsHtml = expenses.map(e => `
+            <div class="compact-expense-row">
+                <div class="compact-expense-main">
+                    <span class="compact-expense-desc">${escapeHtml(e.description)}</span>
+                    <span class="compact-expense-amount">${e.formattedAmount || formatCurrency(e.totalAmount)}</span>
                 </div>
-                <div class="expense-amount">${formatCurrency(e.totalAmount)}</div>
+                <div class="compact-expense-sub">
+                    <span>Paid by <strong>${escapeHtml(e.paidByName)}</strong></span>
+                    <span>${formatDate(e.createdAt)}</span>
+                </div>
             </div>
         `).join('');
 
+        const moreNoticeHtml = hasMore ? `
+            <div class="more-expenses-notice">
+                + ${moreCount} more expenses. Download Excel to view all.
+            </div>
+        ` : '';
+
+        container.innerHTML = rowsHtml + moreNoticeHtml;
+
     } catch (err) {
-        container.innerHTML = '<p style="color:var(--danger); font-size:0.85rem; padding:0.5rem 0;">Failed to load expenses.</p>';
+        container.innerHTML = '<p style="color:var(--color-red); font-size:0.85rem; padding:0.5rem 0;">Failed to load expenses.</p>';
     }
 }
 
