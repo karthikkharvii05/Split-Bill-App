@@ -27,6 +27,12 @@
             <p id="group-desc" th:text="${group != null ? group.description : ''}" style="color:var(--color-muted); font-size:0.85rem;"></p>
         </div>
         <span class="status-badge ACTIVE" id="group-status" th:text="${group != null ? group.status : 'ACTIVE'}">ACTIVE</span>
+        <button id="delete-group-btn"
+                class="btn-outline"
+                style="display:none; color:#DC2626; border-color:#DC2626; margin-left:auto; padding:0.35rem 0.9rem; font-size:0.85rem;"
+                aria-label="Delete this group permanently">
+            <i class="bi bi-trash3-fill"></i> Delete Group
+        </button>
     </div>
 
     <hr>

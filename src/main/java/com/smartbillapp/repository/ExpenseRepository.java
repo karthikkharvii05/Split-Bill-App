@@ -11,4 +11,6 @@ import java.util.List;
 public interface ExpenseRepository extends JpaRepository<Expense, Long>, JpaSpecificationExecutor<Expense> {
 
     List<Expense> findByGroupIdOrderByCreatedAtDesc(Long groupId);
+
+    void deleteByGroupId(Long groupId);
 }

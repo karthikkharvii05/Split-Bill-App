@@ -294,3 +294,125 @@ a:hover {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+
+/* ===================================================================
+   Form Inputs & Labels Styling (Crisp Black Font, Clean Visible Borders)
+   =================================================================== */
+.form-group {
+  margin-bottom: 0.9rem;
+}
+
+.form-group label {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.4rem !important;
+  color: #0F172A !important; /* solid black/navy label */
+  font-weight: 600 !important;
+  font-size: 0.78rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  margin-bottom: 0.4rem !important;
+}
+
+.form-group label i {
+  color: var(--color-navy) !important;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  background-color: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #000000 !important; /* solid black text for typed values */
+  font-weight: 500 !important;
+  font-size: 0.92rem !important;
+  padding: 0.65rem 0.85rem !important;
+  border-radius: 6px !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.form-group input::placeholder,
+.form-group select::placeholder {
+  color: #64748B !important;
+  font-weight: 400 !important;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: #0B2545 !important;
+  box-shadow: 0 0 0 2px rgba(11, 37, 69, 0.15) !important;
+  outline: none !important;
+}
+
+.form-group select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%230F172A' d='M8 10.5 3 5.5h10z'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.75rem center !important;
+  background-size: 16px !important;
+  padding-right: 2.5rem !important;
+  appearance: none !important;
+}
+
+.form-group select option {
+  background-color: #FFFFFF !important;
+  color: #000000 !important;
+  font-weight: 500 !important;
+  padding: 0.4rem 0.6rem !important;
+}
+
+.form-hint {
+  color: #64748B !important;
+  font-size: 0.78rem !important;
+  margin-top: 0.25rem !important;
+  display: block !important;
+}
+
+/* ===================================================================
+   Members List & Remove Member Button
+   =================================================================== */
+.member-item {
+  background-color: #F8FAFC !important;
+  border: 1px solid var(--border-color) !important;
+  border-radius: 8px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 0.55rem 0.75rem !important;
+  gap: 0.75rem !important;
+}
+
+.member-name {
+  color: #0F172A !important;
+  font-weight: 600 !important;
+  font-size: 0.88rem !important;
+}
+
+.member-email {
+  color: #64748B !important;
+  font-size: 0.75rem !important;
+}
+
+.btn-remove-member {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: #94A3B8 !important;
+  cursor: pointer !important;
+  padding: 0.35rem 0.55rem !important;
+  border-radius: 6px !important;
+  font-size: 0.95rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  margin-left: auto !important;
+  transition: all 80ms ease !important;
+}
+
+.btn-remove-member:hover {
+  color: #DC2626 !important;
+  background-color: #FEE2E2 !important;
+  border-color: #FCA5A5 !important;
+}

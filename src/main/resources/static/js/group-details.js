@@ -41,6 +41,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupAddMemberForm();
     setupExpenseForm();
     setupVoteActions();
+    setupDeleteGroup();
 
     // Refresh graph button
     document.getElementById('refresh-graph-btn').addEventListener('click', loadSettlements);
@@ -81,20 +82,37 @@ async function loadMembers() {
 
         countEl.textContent = groupMembers.length;
 
+        // Check if current user is admin
+        const isAdmin = currentUser && groupMembers.some(m => m.id == currentUser.id && m.admin);
+
         // Render member list
         if (groupMembers.length === 0) {
             container.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">No members yet.</p>';
         } else {
-            container.innerHTML = groupMembers.map(m => `
-                <div class="member-item">
-                    <div class="member-avatar">${escapeHtml(getInitials(m.fullName))}</div>
-                    <div class="member-info">
-                        <div class="member-name">${escapeHtml(m.fullName)}</div>
-                        <div class="member-email">${escapeHtml(m.email)}</div>
+            container.innerHTML = groupMembers.map(m => {
+                const canRemove = isAdmin && currentUser && m.id != currentUser.id;
+                const removeBtn = canRemove ? `
+                    <button type="button" class="btn-remove-member" title="Remove ${escapeHtml(m.fullName)}" aria-label="Remove ${escapeHtml(m.fullName)}" onclick="removeMember(${m.id}, '${escapeHtml(m.fullName)}')">
+                        <i class="bi bi-trash3"></i>
+                    </button>
+                ` : '';
+
+                return `
+                    <div class="member-item">
+                        <div style="display:flex; align-items:center; gap:0.75rem; flex:1; min-width:0;">
+                            <div class="member-avatar">${escapeHtml(getInitials(m.fullName))}</div>
+                            <div class="member-info">
+                                <div class="member-name">${escapeHtml(m.fullName)} ${currentUser && m.id == currentUser.id ? '(You)' : ''}</div>
+                                <div class="member-email">${escapeHtml(m.email)}</div>
+                            </div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:0.4rem;">
+                            ${m.admin ? '<span class="member-admin-badge">ADMIN</span>' : ''}
+                            ${removeBtn}
+                        </div>
                     </div>
-                    ${m.admin ? '<span class="member-admin-badge">ADMIN</span>' : ''}
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         // Populate "Paid By" dropdown with member names
@@ -108,6 +126,12 @@ async function loadMembers() {
 
         // Pre-select current user
         if (currentUser) paidBySelect.value = currentUser.id;
+
+        // Show Delete Group button only for admins
+        const deleteBtn = document.getElementById('delete-group-btn');
+        if (deleteBtn) {
+            deleteBtn.style.display = isAdmin ? 'inline-flex' : 'none';
+        }
 
     } catch (err) {
         container.innerHTML = '<p style="color:var(--danger); font-size:0.85rem;">Failed to load members.</p>';
@@ -525,3 +549,68 @@ function escapeHtml(text) {
     d.textContent = text || '';
     return d.innerHTML;
 }
+
+// ===================== DELETE GROUP =====================
+function setupDeleteGroup() {
+    const btn = document.getElementById('delete-group-btn');
+    if (!btn) return;
+    btn.addEventListener('click', deleteGroup);
+}
+
+async function deleteGroup() {
+    const groupName = currentGroup ? currentGroup.name : 'this group';
+    const confirmed = confirm(
+        `Are you sure you want to permanently delete "${groupName}"?\n\n` +
+        `This will delete ALL expenses, member records, and votes.\n` +
+        `This action CANNOT be undone.`
+    );
+    if (!confirmed) return;
+
+    const btn = document.getElementById('delete-group-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loader"></span> Deleting...';
+
+    try {
+        const res = await apiFetch(`/api/groups/${groupId}`, { method: 'DELETE' });
+        const data = await res.json();
+
+        if (res.ok) {
+            showToast('Group deleted successfully. Redirecting...', 'success');
+            setTimeout(() => { window.location.href = '/'; }, 1500);
+        } else {
+            showToast(data.error || 'Failed to delete group.', 'error');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-trash3-fill"></i> Delete Group';
+        }
+    } catch (err) {
+        showToast('Network error. Could not delete group.', 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-trash3-fill"></i> Delete Group';
+    }
+}
+
+// ===================== REMOVE MEMBER =====================
+window.removeMember = async function(memberUserId, memberName) {
+    const confirmed = confirm(`Are you sure you want to remove "${memberName}" from this group?`);
+    if (!confirmed) return;
+
+    try {
+        const res = await apiFetch(`/api/groups/${groupId}/members/${memberUserId}`, {
+            method: 'DELETE'
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+            showToast(data.message || `Removed ${memberName} from group.`, 'success');
+            await loadMembers();
+            loadVotes();
+            loadSettlements();
+        } else {
+            showToast(data.error || 'Failed to remove member.', 'error');
+        }
+    } catch (err) {
+        showToast('Network error while removing member.', 'error');
+    }
+};
+
+

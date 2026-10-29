@@ -37,6 +37,8 @@ public class AuthController {
 
     /**
      * Send OTP for Registration.
+     * OTP is saved to DB synchronously, then email is dispatched asynchronously.
+     * Always returns 200 if the email address is valid and not already registered.
      */
     @PostMapping("/send-otp")
     public ResponseEntity<?> sendOtp(@RequestBody Map<String, String> body) {
@@ -46,26 +48,19 @@ public class AuthController {
                 return ResponseEntity.badRequest().body(Map.of("error", "Email is required"));
             }
 
-            // Validate email format
             if (!email.matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
                 return ResponseEntity.badRequest().body(Map.of("error", "Invalid email address format"));
             }
 
             userService.sendRegistrationOtp(email);
             return ResponseEntity.ok(Map.of(
-                    "message", "Verification code sent successfully to " + email,
+                    "message", "Verification code sent to " + email + ". Please check your inbox (and spam folder).",
                     "email", email));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
-        } catch (RuntimeException ex) {
-            // Email sending failed
-            return ResponseEntity.status(503).body(Map.of(
-                    "error",
-                    "Could not send verification code to your email. Please check that the email address is correct and try again. If the problem persists, please contact support.",
-                    "details", ex.getMessage()));
         } catch (Exception ex) {
             return ResponseEntity.internalServerError()
-                    .body(Map.of("error", "Failed to send verification code: " + ex.getMessage()));
+                    .body(Map.of("error", "Failed to process OTP request: " + ex.getMessage()));
         }
     }
 
@@ -130,17 +125,12 @@ public class AuthController {
 
             userService.resendOtp(email, tokenType);
             return ResponseEntity.ok(Map.of(
-                    "message", "A new verification code has been sent to " + email,
+                    "message", "A new verification code has been sent to " + email + ". Check your inbox and spam folder.",
                     "email", email));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
-        } catch (RuntimeException ex) {
-            // Email sending failed
-            return ResponseEntity.status(503).body(Map.of(
-                    "error", "Could not resend the verification code. Please check your email address and try again.",
-                    "details", ex.getMessage()));
         } catch (Exception ex) {
-            return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of("error", "Failed to resend OTP: " + ex.getMessage()));
         }
     }
 
@@ -157,15 +147,10 @@ public class AuthController {
 
             userService.sendForgotPasswordOtp(email);
             return ResponseEntity.ok(Map.of(
-                    "message", "Password reset code sent to your email.",
+                    "message", "Password reset code sent to your email. Check your inbox and spam folder.",
                     "email", email));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
-        } catch (RuntimeException ex) {
-            // Email sending failed
-            return ResponseEntity.status(503).body(Map.of(
-                    "error", "Could not send password reset code. Please verify your email address and try again.",
-                    "details", ex.getMessage()));
         } catch (Exception ex) {
             return ResponseEntity.internalServerError()
                     .body(Map.of("error", "Failed to send reset code: " + ex.getMessage()));

@@ -181,4 +181,45 @@ public class GroupController {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
+
+    /** Delete a group — admin only. Cascades to all related data. */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteGroup(
+            @PathVariable Long id,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        if (userDetails == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Not authenticated"));
+        }
+        try {
+            groupService.deleteGroup(id, userDetails.getId());
+            return ResponseEntity.ok(Map.of("message", "Group deleted successfully"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(403).body(Map.of("error", e.getMessage()));
+        } catch (com.smartbillapp.exception.ResourceNotFoundException e) {
+            return ResponseEntity.status(404).body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "Failed to delete group: " + e.getMessage()));
+        }
+    }
+
+    /** Remove a member from a group — admin only */
+    @DeleteMapping("/{groupId}/members/{userId}")
+    public ResponseEntity<?> removeMember(
+            @PathVariable Long groupId,
+            @PathVariable Long userId,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        if (userDetails == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Not authenticated"));
+        }
+        try {
+            groupService.removeMemberFromGroup(groupId, userId, userDetails.getId());
+            return ResponseEntity.ok(Map.of("message", "Member removed successfully"));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.status(403).body(Map.of("error", ex.getMessage()));
+        } catch (com.smartbillapp.exception.ResourceNotFoundException ex) {
+            return ResponseEntity.status(404).body(Map.of("error", ex.getMessage()));
+        } catch (Exception ex) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Failed to remove member: " + ex.getMessage()));
+        }
+    }
 }
