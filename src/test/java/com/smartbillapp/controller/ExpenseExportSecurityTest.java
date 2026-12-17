@@ -47,6 +47,9 @@ class ExpenseExportSecurityTest {
     @InjectMocks
     private WebController webController;
 
+    @InjectMocks
+    private GroupController groupController;
+
     private CustomUserDetails memberUser;
     private CustomUserDetails nonMemberUser;
 
@@ -86,5 +89,43 @@ class ExpenseExportSecurityTest {
         
         assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
         assertNull(response.getBody());
+    }
+
+    @Test
+    void previewExpenses_asGroupMember_shouldReturn200WithPreviewData() {
+        ResponseEntity<?> response = groupController.previewExpenses(1L, null, null, null, null, memberUser);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertInstanceOf(com.smartbillapp.dto.ExcelPreviewDTO.class, response.getBody());
+        com.smartbillapp.dto.ExcelPreviewDTO preview = (com.smartbillapp.dto.ExcelPreviewDTO) response.getBody();
+        assertEquals(1, preview.getTotalRecords());
+        assertEquals("250.00", preview.getTotalAmountFormatted());
+    }
+
+    @Test
+    void previewExpenses_asNonGroupMember_shouldReturn403Forbidden() {
+        ResponseEntity<?> response = groupController.previewExpenses(1L, null, null, null, null, nonMemberUser);
+
+        assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+    }
+
+    @Test
+    void getSettlements_asGroupMember_shouldReturn200WithSettlements() {
+        List<com.smartbillapp.dto.SettlementDTO> mockSettlements = List.of(
+                new com.smartbillapp.dto.SettlementDTO(2L, "Bob", 1L, "Alice", new BigDecimal("100.00"))
+        );
+        lenient().when(debtSimplifierService.simplifyDebts(1L)).thenReturn(mockSettlements);
+
+        ResponseEntity<?> response = groupController.getSettlements(1L, memberUser);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(mockSettlements, response.getBody());
+    }
+
+    @Test
+    void getSettlements_asNonGroupMember_shouldReturn403Forbidden() {
+        ResponseEntity<?> response = groupController.getSettlements(1L, nonMemberUser);
+
+        assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
     }
 }

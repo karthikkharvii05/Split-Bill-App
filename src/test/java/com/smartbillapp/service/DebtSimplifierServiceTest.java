@@ -180,4 +180,18 @@ class DebtSimplifierServiceTest {
         assertEquals("Bob",   result.get(0).getFromUserName());
         assertEquals("Alice", result.get(0).getToUserName());
     }
+
+    @Test
+    void simplifyDebts_nullFullName_fallsBackToEmailWithoutError() {
+        User nameless = new User("nameless@test.com", "pass", "");
+        nameless.setId(4L);
+        Expense e = buildExpenseWithSplits(alice, new BigDecimal("100.00"), List.of(alice, nameless));
+        when(expenseRepository.findByGroupIdOrderByCreatedAtDesc(1L)).thenReturn(List.of(e));
+
+        List<SettlementDTO> result = debtSimplifierService.simplifyDebts(1L);
+
+        assertEquals(1, result.size());
+        assertEquals("nameless@test.com", result.get(0).getFromUserName());
+        assertEquals("Alice", result.get(0).getToUserName());
+    }
 }

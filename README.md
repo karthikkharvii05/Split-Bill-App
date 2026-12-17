@@ -114,16 +114,16 @@ spring.datasource.password=YOUR_MYSQL_PASSWORD
 
 # Mail (Gmail SMTP)
 spring.mail.host=smtp.gmail.com
-spring.mail.port=587
+spring.mail.port=465
 spring.mail.username=YOUR_GMAIL_ADDRESS
-spring.mail.password=YOUR_GMAIL_APP_PASSWORD
+spring.mail.password=YOUR_16_CHAR_GMAIL_APP_PASSWORD
 spring.mail.properties.mail.smtp.auth=true
-spring.mail.properties.mail.smtp.starttls.enable=true
+spring.mail.properties.mail.smtp.ssl.enable=true
 spring.mail.properties.mail.smtp.connectiontimeout=10000
 spring.mail.properties.mail.smtp.timeout=10000
 ```
 
-> **Note**: For Gmail, use an [App Password](https://myaccount.google.com/apppasswords), not your regular account password. If email fails, the generated OTP is automatically printed in the server logs.
+> **Note**: For Gmail, use an [App Password](https://myaccount.google.com/apppasswords) (16 letters, enter without spaces), not your regular account password. The application connects via secure SSL (port 465) with automatic fallback to STARTTLS (port 587).
 
 ---
 

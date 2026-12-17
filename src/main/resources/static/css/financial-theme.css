@@ -416,3 +416,350 @@ a:hover {
   background-color: #FEE2E2 !important;
   border-color: #FCA5A5 !important;
 }
+
+/* ===================================================================
+   Dark Glassmorphic Settlement Graph Card
+   =================================================================== */
+.card.graph-card {
+  background: linear-gradient(145deg, rgba(15, 15, 42, 0.95), rgba(8, 8, 24, 0.98)) !important;
+  border: 1px solid rgba(108, 99, 255, 0.28) !important;
+  box-shadow: 0 8px 32px rgba(8, 8, 24, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  color: #e2e8f0 !important;
+}
+
+.card.graph-card h3,
+.card.graph-card .section-header h3 {
+  color: #f8fafc !important;
+}
+
+.card.graph-card .graph-subtitle {
+  color: #94a3b8 !important;
+}
+
+.card.graph-card #refresh-graph-btn {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #e2e8f0 !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+.card.graph-card #refresh-graph-btn:hover {
+  background: rgba(108, 99, 255, 0.22) !important;
+  border-color: rgba(108, 99, 255, 0.5) !important;
+  color: #ffffff !important;
+}
+
+#debt-network-container {
+  width: 100% !important;
+  height: 340px !important;
+  min-height: 320px !important;
+  position: relative !important;
+  border-radius: 12px !important;
+  background:
+    radial-gradient(ellipse 70% 55% at 20% 10%, rgba(108, 99, 255, 0.16) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 50% at 85% 90%, rgba(16, 185, 129, 0.12) 0%, transparent 65%),
+    rgba(8, 8, 24, 0.85) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  margin-top: 0.85rem !important;
+  overflow: hidden !important;
+}
+
+.card.graph-card .no-settlements {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px dashed rgba(16, 185, 129, 0.35) !important;
+  border-radius: 12px !important;
+  color: #cbd5e1 !important;
+  height: 200px !important;
+}
+
+.settlement-summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.85rem;
+}
+
+.settlement-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+  font-size: 0.84rem;
+}
+
+.settlement-pill-route {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.settlement-pill-amount {
+  font-weight: 700;
+  color: #34d399;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ===================================================================
+   Excel Preview Modal
+   =================================================================== */
+.excel-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 8, 24, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 9500;
+}
+
+.excel-modal-backdrop.open {
+  display: flex;
+}
+
+.excel-modal {
+  width: 100%;
+  max-width: 920px;
+  max-height: 88vh;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(8, 8, 24, 0.35);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #0f172a;
+}
+
+.excel-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1.25rem;
+  background: #0b2545;
+  color: #ffffff;
+}
+
+.excel-modal-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.excel-modal-title-group h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.excel-file-pill {
+  background: rgba(19, 168, 158, 0.22);
+  border: 1px solid rgba(19, 168, 158, 0.5);
+  color: #99f6e4;
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+}
+
+.excel-modal-close {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 6px;
+  padding: 0.3rem 0.6rem;
+  font-size: 1rem;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.excel-modal-close:hover {
+  background: rgba(255, 255, 255, 0.24) !important;
+}
+
+.excel-formula-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 1rem;
+  background: #f8fafc;
+  border-bottom: 1px solid #cbd5e1;
+  font-size: 0.82rem;
+}
+
+.excel-cell-ref {
+  min-width: 48px;
+  text-align: center;
+  font-weight: 600;
+  color: #0b2545;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 0.18rem 0.45rem;
+}
+
+.excel-fx-label {
+  font-style: italic;
+  font-weight: 700;
+  color: #059669;
+  padding: 0 0.25rem;
+  user-select: none;
+}
+
+.excel-fx-value {
+  flex: 1;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 0.18rem 0.55rem;
+  color: #0f172a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.excel-grid-wrapper {
+  flex: 1;
+  overflow: auto;
+  background: #ffffff;
+}
+
+.excel-sheet-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  color: #0f172a;
+}
+
+.excel-sheet-table th,
+.excel-sheet-table td {
+  border: 1px solid #cbd5e1;
+  padding: 0.45rem 0.7rem;
+  white-space: nowrap;
+}
+
+.excel-col-letter {
+  background: #f1f5f9;
+  color: #475569;
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-align: center;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
+.excel-row-num {
+  background: #f1f5f9;
+  color: #475569;
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-align: center;
+  width: 42px;
+  user-select: none;
+}
+
+.excel-header-row td {
+  background: #ecfdf5;
+  color: #065f46;
+  font-weight: 700;
+  border-bottom: 2px solid #059669;
+  position: sticky;
+  top: 28px;
+  z-index: 2;
+}
+
+.excel-data-cell {
+  cursor: pointer;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.excel-data-cell:hover {
+  background: #f8fafc;
+}
+
+.excel-data-cell.selected-cell {
+  outline: 2px solid #059669;
+  outline-offset: -2px;
+  background: #f0fdf4;
+}
+
+.excel-cell-right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.excel-total-row td {
+  background: #f8fafc;
+  font-weight: 700;
+  color: #0b2545;
+  border-top: 2px solid #64748b;
+}
+
+.excel-total-row td.excel-row-num {
+  color: #475569;
+  font-weight: 600;
+}
+
+.excel-sheet-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35rem 1rem;
+  background: #f1f5f9;
+  border-top: 1px solid #cbd5e1;
+  font-size: 0.78rem;
+  color: #475569;
+}
+
+.excel-sheet-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #ffffff;
+  color: #059669;
+  font-weight: 600;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid #cbd5e1;
+  border-bottom: 2px solid #059669;
+  border-radius: 4px 4px 0 0;
+}
+
+.excel-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 1.25rem;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+}
+
+.excel-footer-meta {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.excel-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}

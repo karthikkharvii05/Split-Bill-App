@@ -9,6 +9,8 @@ import com.smartbillapp.service.DebtSimplifierService;
 import com.smartbillapp.service.ExpenseService;
 import com.smartbillapp.service.GroupService;
 import com.smartbillapp.service.TripClosureService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -21,6 +23,8 @@ import com.smartbillapp.dto.TripVoteDTO;
 @RestController
 @RequestMapping("/api/groups")
 public class GroupController {
+
+    private static final Logger log = LoggerFactory.getLogger(GroupController.class);
 
     private final GroupService groupService;
     private final ExpenseService expenseService;
@@ -111,6 +115,37 @@ public class GroupController {
         return ResponseEntity.ok(expenseService.getFilteredExpensesSummary(id, paidByUserId, from, to, keyword));
     }
 
+    /** Preview all matching expenses in Excel sheet format before downloading */
+    @GetMapping("/{id}/expenses/preview")
+    public ResponseEntity<?> previewExpenses(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long paidByUserId,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to,
+            @RequestParam(required = false) String keyword,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        if (userDetails == null || !groupSecurityEvaluator.isMember(id, userDetails.getId())) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "You do not have permission to preview expenses for this group."));
+        }
+
+        try {
+            List<com.smartbillapp.model.Expense> expenses =
+                    expenseService.getFilteredExpensesForExport(id, paidByUserId, from, to, keyword);
+            String filename = "smart-bill-expenses-"
+                    + java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE)
+                    + ".xlsx";
+
+            com.smartbillapp.dto.ExcelPreviewDTO preview =
+                    com.smartbillapp.util.ExcelExporter.buildExcelPreview(expenses, filename);
+            return ResponseEntity.ok(preview);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", "Failed to build Excel preview: " + e.getMessage()));
+        }
+    }
+
     /** Export all matching expenses for a group to Excel */
     @GetMapping({"/{id}/expenses/export", "/groups/{id}/expenses/export"})
     public ResponseEntity<byte[]> exportExpenses(
@@ -144,8 +179,20 @@ public class GroupController {
 
     /** Get simplified settlement graph data for a group */
     @GetMapping("/{id}/settlements")
-    public ResponseEntity<List<SettlementDTO>> getSettlements(@PathVariable Long id) {
-        return ResponseEntity.ok(debtSimplifierService.simplifyDebts(id));
+    public ResponseEntity<?> getSettlements(
+            @PathVariable Long id,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        if (userDetails != null && !groupSecurityEvaluator.isMember(id, userDetails.getId())) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "You do not have access to this group's settlements."));
+        }
+        try {
+            return ResponseEntity.ok(debtSimplifierService.simplifyDebts(id));
+        } catch (Exception e) {
+            log.error("Failed to calculate settlements for group {}: {}", id, e.getMessage(), e);
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", "Failed to calculate settlements: " + e.getMessage()));
+        }
     }
 
     /** Get voting status of all members for a group */

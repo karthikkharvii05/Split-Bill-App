@@ -14,12 +14,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     currentUser = await checkAuth();
     if (!currentUser) return;
 
-    // Extract group ID from URL path (e.g. /groups/5) or query param (?id=5)
+    // Extract group ID from query param (?id=5) or URL path (e.g. /groups/5 or /groups/5/)
     groupId = getQueryParam('id');
     if (!groupId || isNaN(groupId)) {
-        const pathParts = window.location.pathname.split('/');
+        const pathParts = window.location.pathname.split('/').filter(Boolean);
         const lastPart  = pathParts[pathParts.length - 1];
-        if (!isNaN(lastPart) && lastPart !== '') {
+        if (lastPart && !isNaN(lastPart)) {
             groupId = lastPart;
         }
     }
@@ -42,6 +42,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupExpenseForm();
     setupVoteActions();
     setupDeleteGroup();
+    setupExcelPreviewModal();
 
     // Refresh graph button
     document.getElementById('refresh-graph-btn').addEventListener('click', loadSettlements);
@@ -167,9 +168,10 @@ function setupAddMemberForm() {
             if (res.ok) {
                 showAlert('add-member-alert', 'success', `✓ ${data.message}`);
                 document.getElementById('member-email').value = '';
-                // Reload members list and refresh Paid By dropdown & votes list
+                // Reload members list and refresh Paid By dropdown, votes, & settlement graph
                 await loadMembers();
                 loadVotes();
+                loadSettlements();
                 showToast('Member added successfully!', 'success');
             } else {
                 showAlert('add-member-alert', 'danger', data.error || 'Failed to add member.');
@@ -191,28 +193,9 @@ async function loadExpenses() {
 
     if (!container) return;
 
-    // Attach export button handler if not already attached
-    if (exportBtn && !exportBtn.dataset.handlerAttached) {
-        exportBtn.dataset.handlerAttached = "true";
-        exportBtn.addEventListener('click', (e) => {
-            if (exportBtn.style.pointerEvents === 'none' || exportBtn.hasAttribute('disabled')) {
-                e.preventDefault();
-                return;
-            }
-            const originalHTML = exportBtn.innerHTML;
-            exportBtn.innerHTML = '<i class="bi bi-download"></i> Exporting…';
-            exportBtn.style.pointerEvents = 'none';
-            setTimeout(() => {
-                exportBtn.innerHTML = originalHTML;
-                exportBtn.style.pointerEvents = 'auto';
-            }, 2500);
-        });
-    }
-
     try {
         // Read current URL filter parameters if present
-        const urlParams = new URLSearchParams(window.location.search);
-        const queryStr = urlParams.toString() ? `?${urlParams.toString()}` : '';
+        const queryStr = getActiveExpenseFilterQuery();
 
         const res = await apiFetch(`/api/groups/${groupId}/expenses${queryStr}`);
         if (!res.ok) throw new Error();
@@ -230,11 +213,13 @@ async function loadExpenses() {
         // Update Export Button state
         if (exportBtn) {
             if (totalMatchingCount === 0) {
-                exportBtn.style.pointerEvents = 'none';
+                exportBtn.disabled = true;
                 exportBtn.style.opacity = '0.55';
+                exportBtn.style.cursor = 'not-allowed';
             } else {
-                exportBtn.style.pointerEvents = 'auto';
+                exportBtn.disabled = false;
                 exportBtn.style.opacity = '1';
+                exportBtn.style.cursor = 'pointer';
             }
         }
 
@@ -280,7 +265,7 @@ async function loadExpenses() {
 
         const moreNoticeHtml = hasMore ? `
             <div class="more-expenses-notice">
-                + ${moreCount} more expenses. Download Excel to view all.
+                + ${moreCount} more expenses. Click <strong>Export to Excel</strong> to preview or download all.
             </div>
         ` : '';
 
@@ -362,30 +347,64 @@ function setupExpenseForm() {
 async function loadSettlements() {
     const container    = document.getElementById('debt-network-container');
     const noSettlement = document.getElementById('no-settlements');
+    const summaryList  = document.getElementById('settlement-summary-list');
 
+    if (!container) return;
+
+    if (typeof destroyDebtGraph === 'function') {
+        destroyDebtGraph('debt-network-container');
+    }
+
+    container.style.display = 'block';
     container.innerHTML = '<div class="loading-text" style="justify-content:center; height:100%; display:flex;"><span class="loader"></span></div>';
-    noSettlement.style.display = 'none';
+    if (noSettlement) noSettlement.style.display = 'none';
+    if (summaryList) summaryList.innerHTML = '';
 
     try {
         const res = await apiFetch(`/api/groups/${groupId}/settlements`);
-        if (!res.ok) throw new Error('Failed to fetch settlements');
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.error || `Failed to fetch settlements (${res.status})`);
+        }
 
         const settlements = await res.json();
-
         container.innerHTML = ''; // Clear loader
 
-        if (settlements.length === 0) {
+        if (!Array.isArray(settlements) || settlements.length === 0) {
             container.style.display = 'none';
-            noSettlement.style.display = 'flex';
+            if (noSettlement) noSettlement.style.display = 'flex';
+            if (summaryList) summaryList.innerHTML = '';
         } else {
             container.style.display = 'block';
-            noSettlement.style.display = 'none';
-            // renderDebtGraph is defined in graph-visualizer.js
+            if (noSettlement) noSettlement.style.display = 'none';
+
+            // renderDebtGraph is defined in graph-visualizer.js (supports vis-network + SVG fallback)
             renderDebtGraph('debt-network-container', settlements);
+
+            if (summaryList) {
+                summaryList.innerHTML = settlements.map(s => {
+                    const formattedAmt = '₹' + parseFloat(s.amount).toLocaleString('en-IN', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2
+                    });
+                    return `
+                        <div class="settlement-pill">
+                            <div class="settlement-pill-route">
+                                <strong>${escapeHtml(s.fromUserName)}</strong>
+                                <i class="bi bi-arrow-right" style="color:#a78bfa;"></i>
+                                <strong>${escapeHtml(s.toUserName)}</strong>
+                            </div>
+                            <span class="settlement-pill-amount">${formattedAmt}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
         }
 
     } catch (err) {
-        container.innerHTML = '<p style="color:var(--danger); font-size:0.85rem; padding:1rem; text-align:center;">Failed to load settlements.</p>';
+        container.style.display = 'block';
+        container.innerHTML = '<p style="color:#fda4af; font-size:0.85rem; padding:1rem; text-align:center;">Failed to load settlements.</p>';
+        if (summaryList) summaryList.innerHTML = '';
         showToast('Could not load settlement graph.', 'error');
     }
 }
@@ -612,5 +631,248 @@ window.removeMember = async function(memberUserId, memberName) {
         showToast('Network error while removing member.', 'error');
     }
 };
+
+// ===================== EXCEL PREVIEW & MANUAL DOWNLOAD =====================
+function getActiveExpenseFilterQuery() {
+    const params = new URLSearchParams();
+    const urlParams = new URLSearchParams(window.location.search);
+
+    const paidByEl  = document.getElementById('filter-person');
+    const fromEl    = document.getElementById('filter-from');
+    const toEl      = document.getElementById('filter-to');
+    const keywordEl = document.getElementById('filter-keyword');
+
+    const paidBy  = paidByEl  ? paidByEl.value  : urlParams.get('paidByUserId');
+    const from    = fromEl    ? fromEl.value    : urlParams.get('from');
+    const to      = toEl      ? toEl.value      : urlParams.get('to');
+    const keyword = keywordEl ? keywordEl.value : urlParams.get('keyword');
+
+    if (paidBy && paidBy.trim() !== '')   params.set('paidByUserId', paidBy.trim());
+    if (from && from.trim() !== '')       params.set('from', from.trim());
+    if (to && to.trim() !== '')           params.set('to', to.trim());
+    if (keyword && keyword.trim() !== '') params.set('keyword', keyword.trim());
+
+    const qs = params.toString();
+    return qs ? `?${qs}` : '';
+}
+
+function setupExcelPreviewModal() {
+    const exportBtn   = document.getElementById('btn-export-excel');
+    const modal       = document.getElementById('excel-preview-modal');
+    const closeXBtn   = document.getElementById('excel-modal-close-x');
+    const closeBtn    = document.getElementById('btn-close-excel-preview');
+    const downloadBtn = document.getElementById('btn-download-xlsx');
+
+    if (exportBtn) {
+        exportBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (exportBtn.disabled) return;
+            openExcelPreview();
+        });
+    }
+
+    if (closeXBtn) closeXBtn.addEventListener('click', closeExcelPreview);
+    if (closeBtn)  closeBtn.addEventListener('click', closeExcelPreview);
+
+    if (modal) {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeExcelPreview();
+        });
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal && modal.classList.contains('open')) {
+            closeExcelPreview();
+        }
+    });
+
+    if (downloadBtn) {
+        downloadBtn.addEventListener('click', downloadActualExcel);
+    }
+}
+
+function closeExcelPreview() {
+    const modal = document.getElementById('excel-preview-modal');
+    if (modal) {
+        modal.classList.remove('open');
+    }
+}
+
+async function openExcelPreview() {
+    const modal       = document.getElementById('excel-preview-modal');
+    const bodyEl      = document.getElementById('excel-preview-body');
+    const fileEl      = document.getElementById('excel-preview-filename');
+    const sheetEl     = document.getElementById('excel-sheet-name');
+    const countEl     = document.getElementById('excel-preview-count-label');
+    const metaEl      = document.getElementById('excel-preview-meta');
+    const downloadBtn = document.getElementById('btn-download-xlsx');
+    const refEl       = document.getElementById('excel-selected-ref');
+    const fxEl        = document.getElementById('excel-selected-fx');
+
+    if (!modal || !bodyEl) return;
+
+    modal.classList.add('open');
+    bodyEl.innerHTML = '<div class="loading-text" style="padding:2.5rem; justify-content:center;"><span class="loader"></span> Generating Excel preview...</div>';
+    if (downloadBtn) downloadBtn.disabled = true;
+    if (refEl) refEl.textContent = 'A1';
+    if (fxEl)  fxEl.textContent  = 'ID';
+
+    try {
+        const queryStr = getActiveExpenseFilterQuery();
+        const res = await apiFetch(`/api/groups/${groupId}/expenses/preview${queryStr}`);
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.error || 'Could not load Excel preview.');
+        }
+
+        const preview = await res.json();
+
+        if (fileEl)  fileEl.textContent  = preview.fileName || 'smart-bill-expenses.xlsx';
+        if (sheetEl) sheetEl.textContent = preview.sheetName || 'Expenses';
+        if (countEl) countEl.textContent = `${preview.totalRecords} expense${preview.totalRecords === 1 ? '' : 's'}`;
+        if (metaEl)  metaEl.textContent  = preview.totalRecords > 0
+            ? `Total: ₹${preview.totalAmountFormatted} • Click any cell to inspect its value or formula`
+            : 'No expenses match the current filter.';
+
+        renderExcelPreviewGrid(bodyEl, preview);
+
+        if (downloadBtn) {
+            downloadBtn.disabled = false;
+            downloadBtn.dataset.fileName = preview.fileName || 'smart-bill-expenses.xlsx';
+        }
+    } catch (err) {
+        bodyEl.innerHTML = `<div style="padding:2rem; text-align:center; color:#DC2626; font-size:0.9rem;">
+            <i class="bi bi-exclamation-triangle-fill"></i> ${escapeHtml(err.message || 'Failed to load Excel preview.')}
+        </div>`;
+    }
+}
+
+function renderExcelPreviewGrid(container, preview) {
+    const colLetters = preview.columnLetters || ['A', 'B', 'C', 'D', 'E'];
+    const headers    = preview.headers || ['ID', 'Description', 'Amount (₹)', 'Paid By', 'Date'];
+    const rows       = preview.rows || [];
+
+    const colHeaderHtml = `
+        <tr>
+            <th class="excel-col-letter" style="width:42px;"></th>
+            ${colLetters.map(letter => `<th class="excel-col-letter">${escapeHtml(letter)}</th>`).join('')}
+        </tr>
+    `;
+
+    const headerRowHtml = `
+        <tr class="excel-header-row">
+            <td class="excel-row-num">1</td>
+            ${headers.map((h, idx) => {
+                const ref = `${colLetters[idx] || ''}1`;
+                const rightCls = (idx === 0 || idx === 2) ? 'excel-cell-right' : '';
+                return `<td class="excel-data-cell ${rightCls}" data-ref="${ref}" data-fx="${escapeHtml(h)}">${escapeHtml(h)}</td>`;
+            }).join('')}
+        </tr>
+    `;
+
+    let bodyRowsHtml = '';
+    if (rows.length === 0) {
+        bodyRowsHtml = `
+            <tr>
+                <td class="excel-row-num">2</td>
+                <td colspan="${headers.length}" style="text-align:center; color:#64748B; padding:1.5rem;">
+                    Header-only Excel sheet (0 matching expenses).
+                </td>
+            </tr>
+        `;
+    } else {
+        bodyRowsHtml = rows.map(row => {
+            const rowCls = row.totalRow ? 'excel-total-row' : '';
+            const cellsHtml = (row.cells || []).map(cell => {
+                const alignCls = cell.rightAligned ? 'excel-cell-right' : '';
+                const fxVal = cell.formula ? cell.formula : (cell.displayValue || '');
+                return `<td class="excel-data-cell ${alignCls}" data-ref="${escapeHtml(cell.ref)}" data-fx="${escapeHtml(fxVal)}">${escapeHtml(cell.displayValue || '')}</td>`;
+            }).join('');
+
+            return `
+                <tr class="${rowCls}">
+                    <td class="excel-row-num">${row.rowNumber}</td>
+                    ${cellsHtml}
+                </tr>
+            `;
+        }).join('');
+    }
+
+    container.innerHTML = `
+        <table class="excel-sheet-table">
+            <thead>
+                ${colHeaderHtml}
+            </thead>
+            <tbody>
+                ${headerRowHtml}
+                ${bodyRowsHtml}
+            </tbody>
+        </table>
+    `;
+
+    // Bind cell click to update Excel formula bar
+    const refEl = document.getElementById('excel-selected-ref');
+    const fxEl  = document.getElementById('excel-selected-fx');
+    const cells = container.querySelectorAll('.excel-data-cell');
+
+    cells.forEach(cell => {
+        cell.addEventListener('click', () => {
+            cells.forEach(c => c.classList.remove('selected-cell'));
+            cell.classList.add('selected-cell');
+            if (refEl) refEl.textContent = cell.dataset.ref || 'A1';
+            if (fxEl)  fxEl.textContent  = cell.dataset.fx || '';
+        });
+    });
+}
+
+async function downloadActualExcel() {
+    const downloadBtn = document.getElementById('btn-download-xlsx');
+    if (!downloadBtn) return;
+
+    const originalHtml = downloadBtn.innerHTML;
+    downloadBtn.disabled = true;
+    downloadBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Downloading…';
+
+    try {
+        const queryStr = getActiveExpenseFilterQuery();
+        const res = await fetch(`/groups/${groupId}/expenses/export${queryStr}`, {
+            method: 'GET',
+            credentials: 'include'
+        });
+
+        if (!res.ok) {
+            const errText = await res.text().catch(() => '');
+            throw new Error(errText || `Download failed (${res.status})`);
+        }
+
+        const blob = await res.blob();
+        let filename = downloadBtn.dataset.fileName || 'smart-bill-expenses.xlsx';
+
+        const disposition = res.headers.get('Content-Disposition');
+        if (disposition) {
+            const match = disposition.match(/filename="?([^"]+)"?/i);
+            if (match && match[1]) {
+                filename = match[1];
+            }
+        }
+
+        const blobUrl = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.URL.revokeObjectURL(blobUrl);
+
+        showToast(`Downloaded ${filename}`, 'success');
+    } catch (err) {
+        showToast(err.message || 'Failed to download Excel file.', 'error');
+    } finally {
+        downloadBtn.disabled = false;
+        downloadBtn.innerHTML = originalHtml;
+    }
+}
+
 
 

@@ -8,8 +8,8 @@
     <link rel="stylesheet" th:href="@{/css/styles.css}" href="/css/styles.css">
     <link rel="stylesheet" th:href="@{/css/financial-theme.css}" href="/css/financial-theme.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <!-- vis-network for the settlement graph -->
-    <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <!-- vis-network for the settlement graph (async so offline/CDN latency never blocks page load; built-in SVG fallback handles rendering) -->
+    <script async src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js" onerror="this.remove()"></script>
 </head>
 <body>
 
@@ -114,13 +114,15 @@
                         <span class="count-badge" id="expense-count" th:text="${totalCount != null ? totalCount : 0}">0</span>
                     </div>
 
-                    <a th:href="@{/groups/{id}/expenses/export(id=${group != null ? group.id : ''}, paidByUserId=${selectedPaidByUserId}, from=${filterFrom}, to=${filterTo}, keyword=${filterKeyword})}"
-                       id="btn-export-excel"
-                       class="btn-teal"
-                       aria-label="Export to Excel"
-                       th:style="${totalCount == null or totalCount == 0 ? 'pointer-events: none; opacity: 0.55;' : ''}">
+                    <button type="button"
+                            th:data-export-url="@{/groups/{id}/expenses/export(id=${group != null ? group.id : ''}, paidByUserId=${selectedPaidByUserId}, from=${filterFrom}, to=${filterTo}, keyword=${filterKeyword})}"
+                            id="btn-export-excel"
+                            class="btn-teal"
+                            aria-label="Preview and Export to Excel"
+                            th:disabled="${totalCount == null or totalCount == 0}"
+                            th:style="${totalCount == null or totalCount == 0 ? 'opacity: 0.55; cursor: not-allowed;' : ''}">
                         <i class="bi bi-file-earmark-excel-fill"></i> Export to Excel
-                    </a>
+                    </button>
                 </div>
 
                 <!-- Thymeleaf Fragment Inclusion -->
@@ -139,19 +141,20 @@
             <!-- SETTLEMENT GRAPH CARD -->
             <div class="card graph-card">
                 <div class="section-header">
-                    <h3><i class="bi bi-diagram-3-fill" style="color:var(--color-navy)"></i> Settlement Graph</h3>
+                    <h3><i class="bi bi-diagram-3-fill" style="color:#a78bfa"></i> Settlement Graph</h3>
                     <button class="btn-outline" id="refresh-graph-btn" style="padding:0.3rem 0.7rem; font-size:0.8rem;" aria-label="Refresh settlement graph">
                         <i class="bi bi-arrow-clockwise"></i> Refresh
                     </button>
                 </div>
-                <p style="font-size:0.8rem; color:var(--color-muted); margin-top:0.25rem;">
+                <p class="graph-subtitle" style="font-size:0.8rem; margin-top:0.25rem;">
                     Arrows show who pays whom to settle all debts.
                 </p>
                 <div id="debt-network-container"></div>
                 <div id="no-settlements" class="no-settlements" style="display:none;">
-                    <i class="bi bi-check-circle-fill" style="color:var(--color-green);"></i>
+                    <i class="bi bi-check-circle-fill" style="color:#34d399;"></i>
                     <span>All settled up! No outstanding debts.</span>
                 </div>
+                <div id="settlement-summary-list" class="settlement-summary-list"></div>
             </div>
 
             <!-- TRIP CLOSURE VOTES CARD -->
@@ -194,6 +197,60 @@
         </div>
     </div>
 
+</div>
+
+<!-- =========== EXCEL PREVIEW MODAL =========== -->
+<div id="excel-preview-modal" class="excel-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="excel-preview-title">
+    <div class="excel-modal">
+        <div class="excel-modal-header">
+            <div class="excel-modal-title-group">
+                <i class="bi bi-file-earmark-spreadsheet-fill" style="color:#34d399; font-size:1.2rem;"></i>
+                <h3 id="excel-preview-title">Excel Preview</h3>
+                <span id="excel-preview-filename" class="excel-file-pill">smart-bill-expenses.xlsx</span>
+            </div>
+            <button type="button" id="excel-modal-close-x" class="excel-modal-close" aria-label="Close Excel preview">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <!-- Excel Formula Bar -->
+        <div class="excel-formula-bar">
+            <span id="excel-selected-ref" class="excel-cell-ref">A1</span>
+            <span class="excel-fx-label">fx</span>
+            <div id="excel-selected-fx" class="excel-fx-value">ID</div>
+        </div>
+
+        <!-- Spreadsheet Grid -->
+        <div id="excel-preview-body" class="excel-grid-wrapper">
+            <div class="loading-text" style="padding:2rem; justify-content:center;">
+                <span class="loader"></span> Loading Excel preview...
+            </div>
+        </div>
+
+        <!-- Sheet Tab Bar -->
+        <div class="excel-sheet-tabs">
+            <span class="excel-sheet-tab">
+                <i class="bi bi-table"></i>
+                <span id="excel-sheet-name">Expenses</span>
+            </span>
+            <span id="excel-preview-count-label">0 rows</span>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="excel-modal-footer">
+            <div id="excel-preview-meta" class="excel-footer-meta">
+                Review the spreadsheet before downloading.
+            </div>
+            <div class="excel-footer-actions">
+                <button type="button" id="btn-close-excel-preview" class="btn-outline">
+                    Close
+                </button>
+                <button type="button" id="btn-download-xlsx" class="btn-teal">
+                    <i class="bi bi-download"></i> Download .xlsx
+                </button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script th:src="@{/js/app.js}" src="/js/app.js"></script>

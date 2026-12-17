@@ -24,19 +24,36 @@ public class DebtSimplifierService {
     @Transactional(readOnly = true)
     public List<SettlementDTO> simplifyDebts(Long groupId) {
         List<Expense> expenses = expenseRepository.findByGroupIdOrderByCreatedAtDesc(groupId);
-        
-        // 1. Calculate Net Balance for each user in the group
+        if (expenses == null || expenses.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        // 1. Calculate Net Balance for each user in the group keyed by User ID
+        // (Keying by Long ID prevents Hibernate lazy-proxy equals/hashCode mismatches)
         // Positive balance = User is owed money (creditor)
         // Negative balance = User owes money (debtor)
-        Map<User, BigDecimal> netBalances = new HashMap<>();
+        Map<Long, BigDecimal> netBalances = new HashMap<>();
+        Map<Long, User> usersById = new HashMap<>();
 
         for (Expense expense : expenses) {
             User payer = expense.getPaidBy();
-            netBalances.put(payer, netBalances.getOrDefault(payer, BigDecimal.ZERO).add(expense.getTotalAmount()));
+            if (payer != null && payer.getId() != null) {
+                Long payerId = payer.getId();
+                usersById.putIfAbsent(payerId, payer);
+                BigDecimal amount = expense.getTotalAmount() != null ? expense.getTotalAmount() : BigDecimal.ZERO;
+                netBalances.put(payerId, netBalances.getOrDefault(payerId, BigDecimal.ZERO).add(amount));
+            }
 
-            for (ExpenseSplit split : expense.getSplits()) {
-                User debtor = split.getUser();
-                netBalances.put(debtor, netBalances.getOrDefault(debtor, BigDecimal.ZERO).subtract(split.getAmount()));
+            if (expense.getSplits() != null) {
+                for (ExpenseSplit split : expense.getSplits()) {
+                    User debtor = split.getUser();
+                    if (debtor != null && debtor.getId() != null) {
+                        Long debtorId = debtor.getId();
+                        usersById.putIfAbsent(debtorId, debtor);
+                        BigDecimal splitAmount = split.getAmount() != null ? split.getAmount() : BigDecimal.ZERO;
+                        netBalances.put(debtorId, netBalances.getOrDefault(debtorId, BigDecimal.ZERO).subtract(splitAmount));
+                    }
+                }
             }
         }
 
@@ -44,12 +61,16 @@ public class DebtSimplifierService {
         List<MemberBalance> debtors = new ArrayList<>();
         List<MemberBalance> creditors = new ArrayList<>();
 
-        for (Map.Entry<User, BigDecimal> entry : netBalances.entrySet()) {
+        for (Map.Entry<Long, BigDecimal> entry : netBalances.entrySet()) {
             BigDecimal balance = MoneyUtils.format(entry.getValue());
+            User user = usersById.get(entry.getKey());
+            if (user == null) {
+                continue;
+            }
             if (balance.compareTo(BigDecimal.ZERO) < 0) {
-                debtors.add(new MemberBalance(entry.getKey(), balance.abs()));
+                debtors.add(new MemberBalance(user, balance.abs()));
             } else if (balance.compareTo(BigDecimal.ZERO) > 0) {
-                creditors.add(new MemberBalance(entry.getKey(), balance));
+                creditors.add(new MemberBalance(user, balance));
             }
         }
 
@@ -69,26 +90,40 @@ public class DebtSimplifierService {
             BigDecimal minAmount = debtor.amount.min(creditor.amount);
             minAmount = MoneyUtils.format(minAmount);
 
-            settlements.add(new SettlementDTO(
-                    debtor.user.getId(),
-                    debtor.user.getFullName(),
-                    creditor.user.getId(),
-                    creditor.user.getFullName(),
-                    minAmount
-            ));
+            if (minAmount.compareTo(BigDecimal.ZERO) > 0) {
+                String fromName = resolveDisplayName(debtor.user);
+                String toName = resolveDisplayName(creditor.user);
+                settlements.add(new SettlementDTO(
+                        debtor.user.getId(),
+                        fromName,
+                        creditor.user.getId(),
+                        toName,
+                        minAmount
+                ));
+            }
 
             debtor.amount = debtor.amount.subtract(minAmount);
             creditor.amount = creditor.amount.subtract(minAmount);
 
-            if (debtor.amount.compareTo(BigDecimal.ZERO) == 0) {
+            if (debtor.amount.compareTo(BigDecimal.ZERO) <= 0) {
                 i++;
             }
-            if (creditor.amount.compareTo(BigDecimal.ZERO) == 0) {
+            if (creditor.amount.compareTo(BigDecimal.ZERO) <= 0) {
                 j++;
             }
         }
 
         return settlements;
+    }
+
+    private String resolveDisplayName(User user) {
+        if (user == null) {
+            return "Member";
+        }
+        if (user.getFullName() != null && !user.getFullName().isBlank()) {
+            return user.getFullName();
+        }
+        return user.getEmail() != null ? user.getEmail() : "Member";
     }
 
     private static class MemberBalance {

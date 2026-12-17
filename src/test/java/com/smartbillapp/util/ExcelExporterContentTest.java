@@ -165,4 +165,48 @@ class ExcelExporterContentTest {
         assertEquals(0x50, bytes[0] & 0xFF, "First byte should be 'P' (ZIP/XLSX magic)");
         assertEquals(0x4B, bytes[1] & 0xFF, "Second byte should be 'K' (ZIP/XLSX magic)");
     }
+
+    @Test
+    void buildExcelPreview_multipleExpenses_evaluatesSumFormulaAndMatchesWorkbook() throws Exception {
+        User alice = buildUser(1L, "Alice");
+        List<Expense> expenses = List.of(
+                buildExpense(10L, "Hotel", "1250.50", alice),
+                buildExpense(11L, "=CMD()", "249.50", alice)
+        );
+
+        com.smartbillapp.dto.ExcelPreviewDTO preview =
+                ExcelExporter.buildExcelPreview(expenses, "smart-bill-expenses-test.xlsx");
+
+        assertEquals("smart-bill-expenses-test.xlsx", preview.getFileName());
+        assertEquals("Expenses", preview.getSheetName());
+        assertEquals(List.of("ID", "Description", "Amount (₹)", "Paid By", "Date"), preview.getHeaders());
+        assertEquals(2, preview.getTotalRecords());
+        assertEquals("1,500.00", preview.getTotalAmountFormatted());
+
+        // 2 data rows + 1 total row = 3 rows
+        assertEquals(3, preview.getRows().size());
+
+        // Check formula injection sanitization in row 2 (index 1)
+        assertEquals("'=CMD()", preview.getRows().get(1).getCells().get(1).getDisplayValue());
+
+        // Check total row (row 4 in Excel -> index 2)
+        com.smartbillapp.dto.ExcelPreviewDTO.ExcelRowDTO totalRow = preview.getRows().get(2);
+        assertTrue(totalRow.isTotalRow());
+        assertEquals(4, totalRow.getRowNumber());
+        assertEquals("Total", totalRow.getCells().get(1).getDisplayValue());
+        assertEquals("1,500.00", totalRow.getCells().get(2).getDisplayValue());
+        assertEquals("=SUM(C2:C3)", totalRow.getCells().get(2).getFormula());
+        assertEquals("C4", totalRow.getCells().get(2).getRef());
+    }
+
+    @Test
+    void buildExcelPreview_emptyList_returnsHeadersOnlyAndZeroTotal() throws IOException {
+        com.smartbillapp.dto.ExcelPreviewDTO preview =
+                ExcelExporter.buildExcelPreview(Collections.emptyList(), "empty.xlsx");
+
+        assertEquals(0, preview.getTotalRecords());
+        assertEquals("0.00", preview.getTotalAmountFormatted());
+        assertTrue(preview.getRows().isEmpty());
+        assertEquals(5, preview.getHeaders().size());
+    }
 }
